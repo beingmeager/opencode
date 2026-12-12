@@ -462,6 +462,19 @@
         "vite": "catalog:",
       },
     },
+    "packages/harness": {
+      "name": "@opencode-host/harness",
+      "version": "0.0.0",
+      "dependencies": {
+        "@effect/platform-node": "catalog:",
+        "@opencode/core": "workspace:*",
+        "@opencode/protocol": "workspace:*",
+        "@opencode/schema": "workspace:*",
+        "@opencode/server": "workspace:*",
+        "@opencode/util": "workspace:*",
+        "effect": "catalog:",
+      },
+    },
     "packages/http-recorder": {
       "name": "@opencode/http-recorder",
       "version": "2.4.2",
@@ -1840,6 +1853,8 @@
     "@opencode-ai/protocol": ["@opencode-ai/protocol@0.0.0-beta-18050", "", { "dependencies": { "@opencode-ai/schema": "0.0.0-beta-18050", "effect": "4.0.0-rc.111" } }, "sha512-HDQMnvGp8IU0MdBRbEuydX1WQm09BZ4HJm9iSMQwzweJuQ2HNscgzHJPIH6P02BsbbtfJ8J7sZGPItrz1tWSgw=="],
 
     "@opencode-ai/schema": ["@opencode-ai/schema@0.0.0-beta-18050", "", { "dependencies": { "@standard-schema/spec": "1.1.0", "effect": "4.0.0-rc.111" } }, "sha512-/D6VXaWlytTXR3IOiMLIKuPcfp7FQNUzRPm9z3K7UBFd1Bw4q/WZksaf5RVcBGz+0YRxYMc1V4D7MFlceSgtyg=="],
+
+    "@opencode-host/harness": ["@opencode-host/harness@workspace:packages/harness"],
 
     "@opencode/ai": ["@opencode/ai@workspace:packages/ai"],
 
