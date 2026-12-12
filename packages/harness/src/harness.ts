@@ -180,6 +180,8 @@ export const start = (channel: HarnessApi.Channel, options: StartOptions) =>
 
     yield* bus.listen((event) => {
       if (skip.delete(event.id)) return Effect.void
+      // The interface layer's own projector publishes usage from its rows, as stock does.
+      if (event.type === SessionEvent.UsageUpdated.type) return Effect.void
       const name = event.durable ? Event.versionedType(event.type, event.durable.version) : event.type
       const wire = HarnessApi.definitionOf(name)
       if (!wire) return Effect.void
@@ -194,6 +196,8 @@ export const start = (channel: HarnessApi.Channel, options: StartOptions) =>
           data,
           id: event.id,
           ...(event.metadata ? { metadata: event.metadata } : {}),
+          // Only session events route by their session; the rest need the Location they were published under.
+          ...(event.location && !event.type.startsWith("session.") ? { location: event.location } : {}),
           ...(blobs ? { blobs: [...blobs] } : {}),
           ...(event.type === SessionEvent.Renamed.type && event.durable ? { titleExpectedSequence: event.durable.seq } : {}),
         })

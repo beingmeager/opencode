@@ -52,6 +52,8 @@ import { and, asc, eq } from "drizzle-orm"
 import { testEffect } from "../../core/test/lib/effect"
 import { promptLocationNode } from "../../core/test/fixture/prompt-location"
 import { agentHost, modelHost, host, noProviders } from "../../core/test/plugin/host"
+import { Job as JobSchema } from "@opencode/schema/job"
+import { Shell } from "@opencode/schema/shell"
 import { Adapter, Calls, Keys, Spawn } from "../src/adapter"
 import { HarnessApi } from "../src/api"
 import { Harness, type Handle } from "../src/harness"
@@ -89,6 +91,7 @@ class Recorders extends Context.Service<
     readonly hold: { inbox?: Deferred.Deferred<void> }
     readonly observed: { renamedSeen?: Deferred.Deferred<void>; titleAgent?: boolean }
     callsLayer?: Layer.Layer<Calls.Service>
+    sharedBus?: Context.Service.Shape<typeof Bus.Service>
     readonly harnessOptions: { replacements: LayerNode.Replacements; nodes: readonly LayerNode.Graph<never, unknown>[] }
   }
 >()("test/Recorders") {}
@@ -142,6 +145,7 @@ const commonReplacements = (
       const registry = yield* Tool.Service
       const permission = yield* Permission.Service
       const integration = yield* Integration.Service
+      const graphBus = yield* Bus.Service
       yield* registry.transform((editor) => {
         editor.add({
           name: "echo",
@@ -171,6 +175,42 @@ const commonReplacements = (
               ),
         })
         editor.add({
+          name: "shell_events",
+          description: "Publishes the ephemeral shell and job events a shell tool emits",
+          input: Schema.Struct({}),
+          output: Schema.Struct({}),
+          options: { codemode: false },
+          execute: () =>
+            Effect.gen(function* () {
+              // The stock graph builds its runner side apart from the interface bus; the test hands that bus in.
+              const bus = recorders.sharedBus ?? graphBus
+              const info = {
+                id: Shell.ID.make("sh_test"),
+                status: "running" as const,
+                command: "true",
+                cwd: "/project",
+                shell: "sh",
+                file: "/tmp/sh_test",
+                metadata: {},
+                time: { started: 1 },
+              }
+              const job = (status: "running" | "completed") => ({
+                kind: "shell" as const,
+                id: "job_test",
+                sessionID,
+                status,
+                time: { started: 1 },
+                shellID: "sh_test",
+                command: "true",
+              })
+              yield* bus.publish(Shell.Event.Created, { info })
+              yield* bus.publish(JobSchema.Event.Updated, { info: job("running") })
+              yield* bus.publish(Shell.Event.Exited, { id: info.id, exit: 0, status: "exited" })
+              yield* bus.publish(JobSchema.Event.Updated, { info: job("completed") })
+              return { output: {}, content: "done" }
+            }).pipe(Effect.orDie),
+        })
+        editor.add({
           name: "auth_probe",
           description: "Resolves the anthropic connection and records the credential it received",
           input: Schema.Struct({ integration: Schema.optional(Schema.String) }),
@@ -197,7 +237,7 @@ const commonReplacements = (
   const toolNode = makeLocationNode({
     name: "test/split-tools",
     layer: tools,
-    deps: [Tool.node, Permission.node, Integration.node],
+    deps: [Tool.node, Permission.node, Integration.node, Bus.node],
   })
   const replacements: LayerNode.Replacements = [
     Snapshot.node.replace(Snapshot.noopLayer),
@@ -373,10 +413,13 @@ const makeFixture = (kind: "stock" | "split") =>
               SessionRunnerLLM.node.replace(Adapter.node),
             ]
           : []
-      const runnerLayer = AppNodeBuilder.build(SessionRunnerLLM.node, [
+      const runnerLayer = AppNodeBuilder.build(
+        kind === "stock" ? LayerNode.group([SessionRunnerLLM.node, ...harnessSide.toolNode]) : SessionRunnerLLM.node,
+        [
         ...interfaceSide.replacements,
         ...runnerNode,
-      ])
+        ],
+      )
 
       const execution = Layer.effect(
         SessionExecutionService,
@@ -687,6 +730,42 @@ describe("opencode harness adapter", () => {
       const stock = yield* run("stock")
       const split = yield* run("split")
       expect(split).toEqual(stock)
+    }) as never,
+    60_000,
+  )
+
+  splitIt.effect(
+    "a turn publishes the same interface-bus event types as the stock runner",
+    Effect.gen(function* () {
+      const run = (kind: "stock" | "split") =>
+        Effect.gen(function* () {
+          const s = yield* setup
+          const seen: string[] = []
+          const located: string[] = []
+          if (kind === "stock") s.sharedBus = s.bus
+          yield* s.bus.listen((event) =>
+            Effect.sync(() => {
+              seen.push(event.type)
+              located.push(`${event.type}:${event.location ? "located" : "global"}`)
+            }),
+          )
+          yield* s.llm.push(TestLLM.toolCall("call-shell", "shell_events", {}), TestLLM.text("Done", "text-done"))
+          yield* s.admit("run the shell tool")
+          yield* s.resume
+          return { seen, located }
+        }).pipe(Effect.provide(Layer.fresh(makeFixture(kind))), Effect.scoped)
+      const stockRun = yield* run("stock")
+      const splitRun = yield* run("split")
+      const stock = stockRun.seen
+      const split = splitRun.seen
+      expect(stock).toContain("shell.created")
+      expect(stock).toContain("shell.exited")
+      expect(stock).toContain("experimental.job.updated")
+      expect(split.filter((type) => type === "session.usage.updated")).toHaveLength(
+        stock.filter((type) => type === "session.usage.updated").length,
+      )
+      expect(split).toEqual(stock)
+      expect(splitRun.located).toEqual(stockRun.located)
     }) as never,
     60_000,
   )

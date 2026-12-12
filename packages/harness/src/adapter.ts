@@ -307,6 +307,7 @@ const layer = Layer.effect(
           .publish(definition as never, data as never, {
             id: message.id as never,
             ...(message.metadata ? { metadata: message.metadata } : {}),
+            ...(message.location ? { location: message.location as never } : {}),
             ...(blobs.length > 0 || renamed
               ? {
                   commit: (sequence: number) =>

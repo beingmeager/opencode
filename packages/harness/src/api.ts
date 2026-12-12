@@ -4,6 +4,8 @@ import { Permission } from "@opencode/core/permission"
 import { SessionInbox } from "@opencode/core/session/inbox"
 import { SessionEvent } from "@opencode/core/session/event"
 import { Event } from "@opencode/schema/event"
+import { Job } from "@opencode/schema/job"
+import { Shell } from "@opencode/schema/shell"
 import { Effect, Queue, Schema, Stream } from "effect"
 
 const Row = Schema.Record(Schema.String, Schema.Unknown)
@@ -54,6 +56,7 @@ export const Message = Schema.Union([
     data: Schema.Unknown,
     id: Schema.String,
     metadata: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
+    location: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
     blobs: Schema.optional(Rows),
     titleExpectedSequence: Schema.optional(Schema.Number),
   }),
@@ -156,7 +159,13 @@ export const tap = (
 })
 
 const definitions = new Map<string, Event.Definition>()
-for (const definition of [...SessionEvent.DurableDefinitions, ...SessionEvent.EphemeralDefinitions] as Event.Definition[])
+// The events a harness turn produces that the interface layer republishes: session, shell and job events.
+for (const definition of [
+  ...SessionEvent.DurableDefinitions,
+  ...SessionEvent.EphemeralDefinitions,
+  ...Shell.Event.Definitions,
+  ...Job.Event.Definitions,
+] as Event.Definition[])
   definitions.set(
     definition.durable ? Event.versionedType(definition.type, definition.durable.version) : definition.type,
     definition,
