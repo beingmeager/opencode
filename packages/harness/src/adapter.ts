@@ -9,6 +9,7 @@ import { Permission } from "@opencode/core/permission"
 import { Session } from "@opencode/core/session"
 import { SessionEvent } from "@opencode/core/session/event"
 import { SessionInbox } from "@opencode/core/session/inbox"
+import { StepFailedError } from "@opencode/core/session/error"
 import { SessionRunner } from "@opencode/core/session/runner/index"
 import { SessionSearch } from "@opencode/core/session/search"
 import { SessionStore } from "@opencode/core/session/store"
@@ -226,7 +227,7 @@ interface Live {
   readonly forward: Queue.Queue<HarnessApi.Message>
   readonly echoed: Set<string>
   readonly ended: Deferred.Deferred<void>
-  drained?: Deferred.Deferred<HarnessApi.Message & { type: "drained" }>
+  drained?: Deferred.Deferred<HarnessApi.Message & { type: "drained" }, SessionRunner.RunError>
   /** The session title the harness was seeded with; a generated title applies only while it still holds. */
   title: string | null
 }
@@ -353,7 +354,21 @@ const layer = Layer.effect(
             return live.drained ? Deferred.succeed(live.drained, message).pipe(Effect.asVoid) : Effect.void
           return Effect.void
         }).pipe(
-          Effect.andThen(Deferred.succeed(live.ended, undefined)),
+          Effect.ensuring(
+            Effect.suspend(() => {
+              if (harnesses.get(sessionID) === live) harnesses.delete(sessionID)
+              const pending = live.drained
+              return (pending
+                ? Deferred.fail(
+                    pending,
+                    new StepFailedError({
+                      error: { type: "harness-exited", message: "The harness exited before the drain completed" },
+                    }),
+                  )
+                : Effect.void
+              ).pipe(Effect.andThen(Deferred.succeed(live.ended, undefined)), Effect.asVoid)
+            }),
+          ),
           Effect.provideService(CallsService, calls),
           Scope.provide(scope),
           Effect.forkIn(scope),
@@ -387,7 +402,7 @@ const layer = Layer.effect(
         const existing = harnesses.get(input.sessionID)
         const live = existing ?? (yield* start(input.sessionID, session?.location.directory ?? process.cwd()))
         harnesses.set(input.sessionID, live)
-        const done = yield* Deferred.make<HarnessApi.Message & { type: "drained" }>()
+        const done = yield* Deferred.make<HarnessApi.Message & { type: "drained" }, SessionRunner.RunError>()
         live.drained = done
         const seed = yield* readSeed(input.sessionID)
         live.title = ((seed.session as { title?: string | null }).title ?? null)

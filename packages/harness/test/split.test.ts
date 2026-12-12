@@ -1,4 +1,4 @@
-import { describe, expect } from "bun:test"
+import { describe, expect, test } from "bun:test"
 import { LanguageModel, LLMClient, type LLMRequest } from "@opencode/ai/effect"
 import { OpenAIChat } from "@opencode/ai/protocols/openai-chat"
 import { TestLLM } from "@opencode/ai/testing"
@@ -73,6 +73,8 @@ type SpawnedHarness = {
   readonly received: HarnessApi.Message[]
   readonly exited: Deferred.Deferred<number>
   readonly harness: Handle
+  /** The harness end of the in-process channel; closing it is the harness process exiting. */
+  readonly channel: HarnessApi.Channel
 }
 
 type CallRecord = { readonly service: string; readonly method: string; readonly args: readonly unknown[] }
@@ -397,7 +399,7 @@ const makeFixture = (kind: "stock" | "split") =>
                     })
                   }),
                 )
-                const record: SpawnedHarness = { env: input.env, sent, received, exited, harness }
+                const record: SpawnedHarness = { env: input.env, sent, received, exited, harness, channel: duplex.harness }
                 recorders.spawns.push(record)
                 return tapped
               }),
@@ -847,6 +849,46 @@ describe("opencode harness adapter", () => {
       const types = (yield* recordedEvents(sessionID)).map((event) => event.type)
       expect(types.some((type) => type.startsWith(SessionEvent.Execution.Interrupted.type))).toBe(true)
     }),
+  )
+
+  // Runs outside the scenario fixture: while the bug stands the drain never settles, and the fixture's teardown would wait on it.
+  test(
+    "a harness that exits mid-drain fails the drain",
+    async () => {
+      const first = Promise.withResolvers<Exit.Exit<void, unknown> | undefined>()
+      const second = Promise.withResolvers<number>()
+      const program = Effect.gen(function* () {
+        const s = yield* setup
+        const started = yield* Deferred.make<void>()
+        const release = yield* Deferred.make<void>()
+        yield* s.llm.push(
+          Stream.unwrap(
+            Deferred.succeed(started, undefined).pipe(
+              Effect.andThen(Deferred.await(release)),
+              Effect.as(Stream.fromIterable(TestLLM.text("Done", "text-late"))),
+            ),
+          ),
+          turnScript(),
+        )
+        yield* s.admit("the harness dies mid-turn")
+        const run = yield* s.resume.pipe(Effect.forkChild)
+        yield* Deferred.await(started)
+        yield* s.spawned().channel.close
+        yield* Effect.promise(() => new Promise<void>((resolve) => setTimeout(resolve, 3_000)))
+        first.resolve(run.pollUnsafe() as Exit.Exit<void, unknown> | undefined)
+        yield* Deferred.succeed(release, undefined)
+        yield* Fiber.await(run)
+        yield* s.admit("after the crash")
+        yield* s.resume
+        second.resolve(s.spawns.length)
+      }).pipe(Effect.provide(Layer.fresh(makeFixture("split"))), Effect.scoped)
+      Effect.runFork(program as Effect.Effect<void>)
+      const exit = await first.promise
+      expect(exit).toBeDefined()
+      expect(exit !== undefined && Exit.isFailure(exit) && !Cause.hasInterruptsOnly(exit.cause)).toBe(true)
+      expect(await Promise.race([second.promise, new Promise<number>((resolve) => setTimeout(() => resolve(-1), 20_000))])).toBe(2)
+    },
+    60_000,
   )
 
   scenario("the harness is shut down when the session settles", (s) =>
