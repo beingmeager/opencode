@@ -474,6 +474,12 @@
         "@opencode/util": "workspace:*",
         "effect": "catalog:",
       },
+      "devDependencies": {
+        "@opencode/ai": "workspace:*",
+        "@opencode/plugin": "workspace:*",
+        "@types/bun": "catalog:",
+        "drizzle-orm": "catalog:",
+      },
     },
     "packages/http-recorder": {
       "name": "@opencode/http-recorder",
