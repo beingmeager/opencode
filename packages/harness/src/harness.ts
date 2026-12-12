@@ -11,6 +11,7 @@ import { Integration } from "@opencode/core/integration"
 import { Location } from "@opencode/core/location"
 import { Mcp } from "@opencode/core/mcp/index"
 import { Permission } from "@opencode/core/permission"
+import { PluginSupervisor } from "@opencode/core/plugin/supervisor"
 import { AbsolutePath } from "@opencode/core/schema"
 import { Session } from "@opencode/core/session"
 import { SessionEvent } from "@opencode/core/session/event"
@@ -75,8 +76,16 @@ const remote = (
         if (path.length === 0 && local.members && property in local.members) return local.members[property]
         return at([...path, property])
       },
-      apply: (_target, _this, args) =>
-        local.intercept?.(path.join("."), args) ?? Effect.suspend(() => call(service, path.join("."), args)),
+      apply: (_target, _this, args) => {
+        const method = path.join(".")
+        // A plugin's registrations on an interface-owned service belong to the interface layer's own plugins.
+        if (method === "transform") return Effect.succeed({ dispose: Effect.void })
+        if (method === "reload") return Effect.void
+        const callback = args.findIndex((arg) => typeof arg === "function")
+        if (callback >= 0)
+          return Effect.die(new Error(`Harness call ${service}.${method} cannot carry a function (argument ${callback})`))
+        return local.intercept?.(method, args) ?? Effect.suspend(() => call(service, method, args))
+      },
     }) as Remote
   return at([])
 }
@@ -106,6 +115,7 @@ export const start = (channel: HarnessApi.Channel, options: StartOptions) =>
       Form: remote("Form", call, { members: { close: Effect.void } }),
       Mcp: remote("Mcp", call),
       Integration: remote("Integration", call, {
+        members: { revision: () => 0 },
         intercept: (method, args) => {
           if (method === "connection.active") {
             const id = String(args[0])
@@ -347,6 +357,7 @@ export const main = Effect.scoped(
           Location.boundNode({ directory: AbsolutePath.make(process.env.OPENCODE_HARNESS_DIRECTORY ?? process.cwd()) }),
         ),
       ],
+      nodes: [PluginSupervisor.node],
       onExit: (code) => Effect.sync(() => process.exit(code)),
     })
     return yield* Effect.never

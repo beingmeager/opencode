@@ -257,6 +257,7 @@ const makeFixture = (kind: "stock" | "split") =>
         calls: [],
         handlers: new Map<string, CallHandler>([
           ["Mcp.tools", () => Effect.succeed([])],
+          ["Mcp.prompts", () => Effect.succeed([])],
           ["Integration.list", () => Effect.succeed([])],
         ]),
         spawns: [],
@@ -529,13 +530,13 @@ const setup = Effect.gen(function* () {
 
 type Scenario = Effect.Success<typeof setup>
 const splitIt = testEffect(makeFixture("split"))
-const scenario = (name: string, body: (s: Scenario) => Effect.Effect<void, unknown, never>) =>
+const scenario = (name: string, body: (s: Scenario) => Effect.Effect<void, unknown, never>, timeout = 60_000) =>
   splitIt.effect(
     name,
     Effect.gen(function* () {
       return yield* body(yield* setup)
     }) as never,
-    60_000,
+    timeout,
   )
 
 const prepareTitleGeneration = Effect.gen(function* () {
@@ -708,6 +709,43 @@ describe("opencode harness adapter", () => {
       yield* Fiber.join(run)
       expect(s.executions).toEqual(["guarded ran"])
     }),
+  )
+
+  scenario("the process entry answers a drain over pipes", (s) =>
+    Effect.gen(function* () {
+      yield* s.llm.push(turnScript())
+      yield* s.admit("first prompt")
+      yield* s.resume
+      const first = s.spawns[0]!.sent.find((message) => message.type === "drain")!
+      if (first.type !== "drain") throw new Error("unreachable")
+      const real = yield* Spawn.Service.pipe(Effect.provide(Spawn.layer))
+      const channel = yield* real.spawn({
+        env: { [Adapter.KEYS_ENV]: "{}", [Adapter.DIRECTORY_ENV]: process.env.TEMP ?? "/tmp" },
+      })
+      const answered = yield* Deferred.make<HarnessApi.Message>()
+      const calls = yield* Calls.Service.pipe(Effect.provide(s.callsLayer!))
+      yield* channel.incoming.pipe(
+        Stream.runForEach((message) => {
+          if (message.type === "drained") return Deferred.succeed(answered, message).pipe(Effect.asVoid)
+          if (message.type !== "call") return Effect.void
+          return calls.call(message.service, message.method, message.args).pipe(
+            Effect.matchEffect({
+              onSuccess: (value) => channel.send({ type: "reply", id: message.id, ok: true, value }),
+              onFailure: (error) =>
+                channel.send({ type: "reply", id: message.id, ok: false, error: HarnessApi.encodeError(error) }),
+            }),
+          )
+        }),
+        Effect.forkScoped,
+      )
+      yield* channel.send(first)
+      const message = yield* Deferred.await(answered)
+      // The child ran its own graph: whatever it answers, it must not be a startup defect.
+      expect(JSON.stringify(message)).not.toContain("is not a function")
+      expect(JSON.stringify(message)).not.toContain("Agent not found")
+      yield* channel.send({ type: "shutdown" })
+    }),
+    120_000,
   )
 
   scenario("a cancel mid-turn ends interrupted", (s) =>
