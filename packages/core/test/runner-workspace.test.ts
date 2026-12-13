@@ -1,8 +1,9 @@
 import path from "path"
-import { afterEach, beforeEach, describe, expect } from "bun:test"
+import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { Effect, Layer } from "effect"
 import { AppNodeBuilder } from "@opencode/core/effect/app-node-builder"
 import { Database } from "@opencode/core/database/database"
+import { storedAbsolutePath } from "@opencode/core/database/path"
 import { Environment, makeMemoryDriver } from "@opencode/core/environment/index"
 import { FileAccess } from "@opencode/core/file-access"
 import { Location } from "@opencode/core/location"
@@ -144,4 +145,9 @@ describe("runner Locations", () => {
       expect(resolved).toEqual([runnerDirectory])
     }),
   )
+})
+
+test("a runner directory is a storable absolute path on any host platform", () => {
+  expect(storedAbsolutePath("C:\\services-ai\\dev-sessions\\bt")).toBeDefined()
+  expect(storedAbsolutePath("\\\\server\\share\\bt")).toBeDefined()
 })

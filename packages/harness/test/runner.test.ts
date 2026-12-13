@@ -1,5 +1,5 @@
 import path from "path"
-import { afterEach, describe, expect } from "bun:test"
+import { afterEach, describe, expect, test } from "bun:test"
 import { Effect, Layer, Stream } from "effect"
 import { ChildProcess } from "effect/process"
 import { Environment } from "@opencode/core/environment/index"
@@ -214,4 +214,19 @@ describe("runner host configuration", () => {
       ).toBeGreaterThan(0)
     }),
   )
+})
+
+test("the runner harness config layers the host's documents in load order", () => {
+  const merged = Runner.harnessConfig([
+    { providers: { anthropic: { settings: { baseURL: "http://127.0.0.1:8787/v1", apiKey: "test" } } }, permissions: [{ action: "a", resource: "*", effect: "allow" }] },
+    { providers: {}, permissions: [{ action: "b", resource: "*", effect: "deny" }], mcp: {} },
+  ])
+  expect(JSON.parse(merged)).toEqual({
+    providers: { anthropic: { settings: { baseURL: "http://127.0.0.1:8787/v1", apiKey: "test" } } },
+    permissions: [
+      { action: "a", resource: "*", effect: "allow" },
+      { action: "b", resource: "*", effect: "deny" },
+    ],
+    mcp: {},
+  })
 })

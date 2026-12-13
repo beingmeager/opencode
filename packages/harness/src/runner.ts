@@ -321,6 +321,22 @@ export interface Entry {
   readonly workspaceID: Workspace.ID
 }
 
+/** The harness config JSON: documents layered in load order, objects merged, arrays concatenated, else the later value. */
+export const harnessConfig = (documents: readonly object[]): string => {
+  const isObject = (value: unknown): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null && !Array.isArray(value)
+  const layer = (base: unknown, next: unknown): unknown => {
+    if (Array.isArray(base) && Array.isArray(next)) return [...base, ...next]
+    if (isObject(base) && isObject(next)) {
+      const merged: Record<string, unknown> = { ...base }
+      for (const [key, value] of Object.entries(next)) merged[key] = key in base ? layer(base[key], value) : value
+      return merged
+    }
+    return next
+  }
+  return JSON.stringify(documents.reduce<unknown>(layer, {}))
+}
+
 /** The runner workspaces `OPENCODE_HOST_WORKSPACES` configures, each under an ID derived from provider and root. */
 export const entries = (env: Record<string, string | undefined>): Entry[] =>
   (JSON.parse(env.OPENCODE_HOST_WORKSPACES ?? "[]") as { prefix: string; provider: string; root: string }[]).map((entry) => ({

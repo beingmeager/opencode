@@ -9,7 +9,7 @@ function storagePath(input: string) {
 }
 
 function isWindowsStoragePath(input: string) {
-  return /^[A-Za-z]:\//.test(input) || input.startsWith("//")
+  return /^[A-Za-z]:[\\/]/.test(input) || input.startsWith("//") || input.startsWith("\\\\")
 }
 
 export function storedAbsolutePath(input: string) {
