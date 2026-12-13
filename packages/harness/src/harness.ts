@@ -3,6 +3,7 @@ export * as Harness from "./harness"
 import { Agent } from "@opencode/core/agent"
 import { Automation } from "@opencode/core/automation"
 import { Bus } from "@opencode/core/bus"
+import { Config } from "@opencode/core/config"
 import { Database } from "@opencode/core/database/database"
 import { AppNodeBuilder } from "@opencode/core/effect/app-node-builder"
 import { EventSequenceTable } from "@opencode/core/event/sql"
@@ -360,6 +361,9 @@ export const main = Effect.scoped(
         Location.node.replace(
           Location.boundNode({ directory: AbsolutePath.make(process.env.OPENCODE_HARNESS_DIRECTORY ?? process.cwd()) }),
         ),
+        ...(process.env.OPENCODE_HARNESS_CONFIG
+          ? [Config.node.replace(Config.configured({ content: process.env.OPENCODE_HARNESS_CONFIG, global: false }))]
+          : []),
       ],
       nodes: [PluginSupervisor.node],
       onExit: (code) => Effect.sync(() => process.exit(code)),
