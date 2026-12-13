@@ -27,7 +27,10 @@ import { makeLocationNode } from "@opencode/util/effect/app-node"
 import { asc, eq, inArray } from "drizzle-orm"
 import { Context, Deferred, Effect, Exit, Layer, Queue, Schema, Scope, Stream } from "effect"
 import { fileURLToPath } from "node:url"
+import { Config } from "@opencode/core/config"
 import { HarnessApi } from "./api"
+import { HarnessExe } from "./host/harness-exe"
+import { Runner } from "./runner"
 
 const KEYS_ENV = "OPENCODE_HARNESS_KEYS"
 const DIRECTORY_ENV = "OPENCODE_HARNESS_DIRECTORY"
@@ -239,6 +242,7 @@ const layer = Layer.effect(
     const { db } = yield* Database.Service
     const spawn = yield* SpawnService
     const keys = yield* KeysService
+    const config = yield* Config.Service
     const calls = yield* CallsService
     const store = yield* SessionStore.Service
     const layerScope = yield* Effect.scope
@@ -329,14 +333,19 @@ const layer = Layer.effect(
           )
       })
 
-    const start = (sessionID: string, directory: string) =>
+    const start = (sessionID: string, directory: string, workspaceID?: string) =>
       Effect.gen(function* () {
         const scope = yield* Scope.fork(layerScope, "sequential")
         const env = {
           [KEYS_ENV]: JSON.stringify(yield* keys.resolve),
           [DIRECTORY_ENV]: directory,
         }
-        const channel = yield* spawn.spawn({ env }).pipe(Scope.provide(scope))
+        const runner = workspaceID ? Runner.forDirectory(process.env, directory, HarnessExe.sha256) : undefined
+        if (runner) {
+          const documents = (yield* config.entries()).flatMap((entry) => (entry.type === "document" ? [entry.info] : []))
+          Object.assign(env, { OPENCODE_HARNESS_CONFIG: JSON.stringify(Object.assign({}, ...documents)) })
+        }
+        const channel = yield* (runner ? runner.spawn({ env, directory }) : spawn.spawn({ env })).pipe(Scope.provide(scope))
         const live: Live = {
           channel,
           scope,
@@ -400,7 +409,7 @@ const layer = Layer.effect(
       Effect.gen(function* () {
         const session = yield* store.get(input.sessionID)
         const existing = harnesses.get(input.sessionID)
-        const live = existing ?? (yield* start(input.sessionID, session?.location.directory ?? process.cwd()))
+        const live = existing ?? (yield* start(input.sessionID, session?.location.directory ?? process.cwd(), session?.location.workspaceID))
         harnesses.set(input.sessionID, live)
         const done = yield* Deferred.make<HarnessApi.Message & { type: "drained" }, SessionRunner.RunError>()
         live.drained = done
@@ -439,7 +448,7 @@ export const Adapter = {
   node: makeLocationNode({
     service: SessionRunner.Service,
     layer,
-    deps: [Bus.node, Database.node, SessionStore.node, SessionInbox.node, Spawn.node, Keys.node, Calls.node],
+    deps: [Bus.node, Database.node, SessionStore.node, SessionInbox.node, Spawn.node, Keys.node, Calls.node, Config.node],
   }),
   dispatch: (channel: HarnessApi.Channel) => dispatch(channel).pipe(Effect.forkScoped, Effect.asVoid),
   isAdapter: (runner: unknown) => (runner as Record<symbol, unknown>)[marker] === true,

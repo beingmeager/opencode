@@ -1,0 +1,217 @@
+import path from "path"
+import { afterEach, describe, expect } from "bun:test"
+import { Effect, Layer, Stream } from "effect"
+import { ChildProcess } from "effect/process"
+import { Environment } from "@opencode/core/environment/index"
+import { FileAccess } from "@opencode/core/file-access"
+import { Location } from "@opencode/core/location"
+import { Identity } from "@opencode/core/machine/identity"
+import { Permission } from "@opencode/core/permission"
+import { AbsolutePath } from "@opencode/core/schema"
+import { ShellSelect } from "@opencode/core/shell/select"
+import { Workspace } from "@opencode/core/workspace"
+import { LayerNode } from "@opencode/util/effect/layer-node"
+import { it } from "../../core/test/lib/effect"
+import { permissionLayer } from "../../core/test/lib/permission"
+import { location } from "../../core/test/fixture/location"
+import { Runner } from "../src/runner"
+
+const KEY = "router-key-1234"
+const PROVIDER = "ws-ai-dev"
+const ROOT = "C:\\services-ai\\dev-sessions"
+const DIR = `${ROOT}\\bt-a`
+const SHA = "274649af4e6d82cf22e323594a0740989e54639fae4e1c37da6c780d4fadfa85"
+const workspaceID = Workspace.ID.make("wrk_runner_test")
+
+type Frame = Record<string, any>
+const b64 = (text: string) => Buffer.from(text).toString("base64")
+
+/** A router client API: records exec and stdin frames, answers fs-worker over NDJSON and other programs with "ok". */
+const fakeRouter = () => {
+  const execs: Frame[] = []
+  const stdin: Frame[] = []
+  const requests: Frame[] = []
+  const sockets = new Set<any>()
+  const buffers = new Map<string, string>()
+  const server = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch(req, srv) {
+      if (req.headers.get("authorization") !== `Bearer ${KEY}`) return new Response("no", { status: 401 })
+      return srv.upgrade(req) ? undefined : new Response("upgrade", { status: 426 })
+    },
+    websocket: {
+      open: (ws) => void sockets.add(ws),
+      close: (ws) => void sockets.delete(ws),
+      message(ws, raw) {
+        const frame = JSON.parse(String(raw)) as Frame
+        const send = (out: Frame) => ws.send(JSON.stringify(out))
+        if (frame.type === "exec") {
+          execs.push(frame)
+          send({ type: "exec-started", id: frame.id, pid: 4242 })
+          if (frame.program === "fs-worker" || frame.program === "harness") return
+          send({ type: "output", id: frame.id, stream: "stdout", data: b64("ok\r\n") })
+          send({ type: "exited", id: frame.id, code: 0, signal: null })
+          return
+        }
+        if (frame.type !== "stdin") return
+        stdin.push(frame)
+        const exec = execs.find((e) => e.id === frame.id)
+        if (exec?.program !== "fs-worker") return
+        let buffer = (buffers.get(frame.id) ?? "") + Buffer.from(frame.data, "base64").toString()
+        let index = buffer.indexOf("\n")
+        while (index >= 0) {
+          const request = JSON.parse(buffer.slice(0, index)) as Frame
+          buffer = buffer.slice(index + 1)
+          requests.push(request)
+          const info = { type: request.op === "list" || request.op === "mkdir" ? "directory" : "file", size: 9, mtimeMs: 0 }
+          const result =
+            request.op === "read"
+              ? { info, data: b64("line one\n") }
+              : request.op === "stat"
+                ? info
+                : request.op === "list"
+                  ? [{ name: "a.txt", type: "file" }]
+                  : null
+          send({ type: "output", id: frame.id, stream: "stdout", data: b64(`${JSON.stringify({ id: request.id, ok: true, result })}\n`) })
+          index = buffer.indexOf("\n")
+        }
+        buffers.set(frame.id, buffer)
+        if (frame.end) send({ type: "exited", id: frame.id, code: 0, signal: null })
+      },
+    },
+  })
+  return {
+    url: `ws://127.0.0.1:${server.port}`,
+    execs,
+    stdin,
+    requests,
+    output: (id: string, text: string) =>
+      sockets.forEach((ws) => ws.send(JSON.stringify({ type: "output", id, stream: "stdout", data: b64(text) }))),
+    stop: () => server.stop(true),
+  }
+}
+
+let router: ReturnType<typeof fakeRouter> | undefined
+afterEach(() => {
+  router?.stop()
+  router = undefined
+  Location.runnerWorkspaces([])
+})
+
+const connectEnvironment = Effect.gen(function* () {
+  router = fakeRouter()
+  const client = yield* Runner.connect({ url: router.url, key: KEY })
+  const driver = yield* Runner.driver(client)
+    .connect({ workspaceID, binding: { provider: PROVIDER, root: ROOT }, saveBinding: () => Effect.void })
+    .pipe(Effect.provideService(Identity.Service, {} as Identity.Interface))
+  return Environment.workspace(workspaceID, driver)
+})
+
+const withLocation = (environment: Environment.Interface) =>
+  Effect.provide(
+    LayerNode.compile(FileAccess.node, {
+      replacements: [
+        Environment.node.replace(Layer.succeed(Environment.Service, environment)),
+        Permission.node.replace(permissionLayer()),
+        Location.node.replace(
+          Layer.succeed(
+            Location.Service,
+            Location.Service.of(location({ directory: AbsolutePath.make(DIR), workspaceID }, { projectDirectory: AbsolutePath.make(DIR) })),
+          ),
+        ),
+      ],
+    }),
+  )
+
+describe("runner workspace driver", () => {
+  it.live("a runner workspace file route resolves a Windows path through the driver", () =>
+    Effect.gen(function* () {
+      const environment = yield* connectEnvironment
+      expect(environment.path).toBe(path.win32)
+      const target = yield* Effect.gen(function* () {
+        return yield* (yield* FileAccess.Service).resolve({ path: "a.txt" })
+      }).pipe(withLocation(environment))
+      expect(target.absolute).toBe(AbsolutePath.make(`${DIR}\\a.txt`))
+      const read = yield* environment.files.read(target.absolute)
+      expect(Buffer.from(read.bytes).toString()).toBe("line one\n")
+      expect(router!.execs[0]).toMatchObject({ type: "exec", provider: PROVIDER, workspace: DIR, program: "fs-worker" })
+      expect(router!.requests[0]).toMatchObject({ op: "read", path: `${DIR}\\a.txt` })
+    }),
+  )
+
+  it.live("no exec the runner driver sends is sh -c or bash -c", () =>
+    Effect.gen(function* () {
+      const environment = yield* connectEnvironment
+      expect(environment.shell).toBe("powershell")
+      const files = environment.files
+      yield* files.stat(`${DIR}\\a.txt`)
+      yield* files.list(DIR)
+      yield* files.write(`${DIR}\\b.txt`, new TextEncoder().encode("b"))
+      yield* files.append(`${DIR}\\b.txt`, new TextEncoder().encode("c"))
+      yield* files.mkdir(`${DIR}\\sub`)
+      yield* files.move(`${DIR}\\b.txt`, `${DIR}\\sub\\b.txt`)
+      yield* files.remove(`${DIR}\\sub`)
+      const shell = environment.shell!
+      const output = yield* Effect.scoped(
+        Effect.gen(function* () {
+          const handle = yield* environment.spawner.spawn(
+            ChildProcess.make(shell, ShellSelect.args(shell, "echo ok"), { cwd: DIR }),
+          )
+          const text = yield* handle.stdout.pipe(Stream.decodeText(), Stream.mkString)
+          yield* handle.exitCode
+          return text
+        }),
+      )
+      expect(output.trim()).toBe("ok")
+      expect(router!.execs.some((e) => e.program === "powershell" && e.workspace === DIR && e.cwd === DIR)).toBe(true)
+      for (const e of router!.execs) {
+        const program = path.win32.basename(String(e.program)).toLowerCase().replace(/\.exe$/, "")
+        expect(["sh", "bash"].includes(program) && (e.args ?? []).includes("-c")).toBe(false)
+      }
+    }),
+  )
+})
+
+describe("runner harness spawn", () => {
+  it.live("a runner workspace drain sends exec harness with the image sha256", () =>
+    Effect.gen(function* () {
+      router = fakeRouter()
+      const client = yield* Runner.connect({ url: router.url, key: KEY })
+      const spawn = Runner.spawn(client, { provider: PROVIDER, root: ROOT, url: "http://127.0.0.1:11443", sha256: SHA })
+      const channel = yield* spawn.spawn({ env: { OPENCODE_HARNESS_CONFIG: "{}" }, directory: DIR })
+      yield* Effect.promise(() => Bun.sleep(100))
+      const exec = router.execs.find((e) => e.program === "harness")
+      expect(exec).toMatchObject({
+        provider: PROVIDER,
+        workspace: DIR,
+        cwd: DIR,
+        sha256: SHA,
+        url: `http://127.0.0.1:11443/harness/${SHA}.exe`,
+      })
+      expect(exec!.env.OPENCODE_HARNESS_CONFIG).toBe("{}")
+      router.output(exec!.id, '{"type":"call","id":0,"service":"Mcp","method":"tools","args":[]}\n')
+      const first = yield* channel.incoming.pipe(Stream.take(1), Stream.runCollect)
+      expect([...first][0]).toMatchObject({ type: "call", service: "Mcp", method: "tools" })
+      yield* channel.send({ type: "shutdown" })
+      yield* Effect.promise(() => Bun.sleep(100))
+      const sent = router.stdin.filter((f) => f.id === exec!.id).map((f) => Buffer.from(f.data, "base64").toString())
+      expect(sent.join("")).toBe('{"type":"shutdown"}\n')
+    }).pipe(Effect.scoped),
+  )
+})
+
+describe("runner host configuration", () => {
+  it.live("a host without OPENCODE_HOST_WORKSPACES gives every session no workspaceID", () =>
+    Effect.gen(function* () {
+      expect(Runner.overrides({})).toEqual([])
+      expect(
+        Runner.overrides({
+          OPENCODE_HOST_RUNNER: "ws://router:11440",
+          OPENCODE_HOST_RUNNER_KEY_FILE: "/run/switchboard/key",
+          OPENCODE_HOST_WORKSPACES: JSON.stringify([{ prefix: `${ROOT}\\`, provider: PROVIDER, root: ROOT }]),
+        }).length,
+      ).toBeGreaterThan(0)
+    }),
+  )
+})

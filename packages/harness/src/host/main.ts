@@ -6,8 +6,11 @@ import { AppProcess } from "@opencode/util/process"
 import { Effect } from "effect"
 import { existsSync, readFileSync } from "node:fs"
 import path from "node:path"
+import { Location } from "@opencode/core/location"
 import { sourceAssets } from "./assets"
 import { Adapter } from "../adapter"
+import { Runner } from "../runner"
+import { HarnessExe } from "./harness-exe"
 import { start } from "./process"
 import { handler } from "./web-ui"
 
@@ -19,6 +22,8 @@ const program = Effect.scoped(
     const global = yield* Global.Service
     const assets = yield* sourceAssets(process.env.OPENCODE_APP_DIST ?? "/app/dist")
     const transform = yield* handler({ assets })
+    if (process.env.OPENCODE_HOST_WORKSPACES)
+      Location.runnerWorkspaces(Runner.entries(process.env).map(({ prefix, workspaceID }) => ({ prefix, workspaceID })))
     const server = yield* start(
       {
         app: { name: "opencode-host", version: "2.4.2", channel: "latest" },
@@ -28,9 +33,9 @@ const program = Effect.scoped(
         database: { path: path.resolve(global.data, "opencode.db") },
       },
       { onListen: () => Effect.succeed(Effect.void) },
-      transform,
+      (app) => HarnessExe.transform(transform(app)),
       undefined,
-      [SessionRunnerLLM.node.replace(Adapter.node)],
+      [SessionRunnerLLM.node.replace(Adapter.node), ...Runner.overrides(process.env)],
     )
     console.log(`server listening on ${JSON.stringify(server.address)}`)
     return yield* Effect.never
