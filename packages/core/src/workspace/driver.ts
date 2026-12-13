@@ -48,6 +48,7 @@ export interface Interface {
     readonly binding: Binding
     readonly saveBinding: (binding: Binding) => Effect.Effect<void>
   }) => Effect.Effect<void, Error>
+  readonly options?: EnvironmentDriver.DriverOptions
   /**
    * Release the provider resource for this workspace.
    *

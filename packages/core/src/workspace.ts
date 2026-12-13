@@ -477,6 +477,11 @@ const layer = (options: Options) =>
         }),
         provision,
         connect: Effect.fn("Workspace.connect")(function* (workspaceID) {
+          const options = yield* load(workspaceID).pipe(
+            Effect.flatMap((row) => registry.get(row.provider)),
+            Effect.map((driver) => driver.options),
+            Effect.orElseSucceed(() => undefined),
+          )
           const acquire = Effect.acquireRelease(
             // A live connection implies the binding is already persisted, so skip the provision hop.
             Effect.suspend(() => (connections.has(workspaceID) ? Effect.void : provision(workspaceID))).pipe(
@@ -509,7 +514,7 @@ const layer = (options: Options) =>
           )
           return EnvironmentDriver.lazy(
             Effect.map(acquire, (connection) => connection.environment),
-            { module: "Workspace", spawnDescription: `Failed to wake workspace ${workspaceID}` },
+            { module: "Workspace", spawnDescription: `Failed to wake workspace ${workspaceID}`, options },
           )
         }),
         exists: Effect.fn("Workspace.exists")(function* (workspaceID) {
