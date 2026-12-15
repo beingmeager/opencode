@@ -28,6 +28,7 @@ import { asc, eq, inArray } from "drizzle-orm"
 import { Context, Deferred, Effect, Exit, Layer, Queue, Schema, Scope, Stream } from "effect"
 import { fileURLToPath } from "node:url"
 import { Config } from "@opencode/core/config"
+import { Claude } from "./claude"
 import { HarnessApi } from "./api"
 import { HarnessExe } from "./host/harness-exe"
 import { Runner } from "./runner"
@@ -244,6 +245,7 @@ const layer = Layer.effect(
     const keys = yield* KeysService
     const config = yield* Config.Service
     const calls = yield* CallsService
+    const claude = yield* Claude.make
     const store = yield* SessionStore.Service
     const layerScope = yield* Effect.scope
     const harnesses = new Map<string, Live>()
@@ -408,6 +410,7 @@ const layer = Layer.effect(
     const drain: SessionRunner.Interface["drain"] = (input) =>
       Effect.gen(function* () {
         const session = yield* store.get(input.sessionID)
+        if (session?.model?.providerID === "claude") return yield* claude.drain(input)
         const existing = harnesses.get(input.sessionID)
         const live = existing ?? (yield* start(input.sessionID, session?.location.directory ?? process.cwd()))
         harnesses.set(input.sessionID, live)
@@ -448,7 +451,17 @@ export const Adapter = {
   node: makeLocationNode({
     service: SessionRunner.Service,
     layer,
-    deps: [Bus.node, Database.node, SessionStore.node, SessionInbox.node, Spawn.node, Keys.node, Calls.node, Config.node],
+    deps: [
+      Bus.node,
+      Database.node,
+      SessionStore.node,
+      SessionInbox.node,
+      Permission.node,
+      Spawn.node,
+      Keys.node,
+      Calls.node,
+      Config.node,
+    ],
   }),
   dispatch: (channel: HarnessApi.Channel) => dispatch(channel).pipe(Effect.forkScoped, Effect.asVoid),
   isAdapter: (runner: unknown) => (runner as Record<symbol, unknown>)[marker] === true,
