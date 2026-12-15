@@ -457,6 +457,7 @@ export const Adapter = {
       SessionStore.node,
       SessionInbox.node,
       Permission.node,
+      Integration.node,
       Spawn.node,
       Keys.node,
       Calls.node,

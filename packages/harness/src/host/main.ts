@@ -6,9 +6,11 @@ import { AppProcess } from "@opencode/util/process"
 import { Effect } from "effect"
 import { existsSync, readFileSync } from "node:fs"
 import path from "node:path"
+import { InstancePlugins } from "@opencode/core/plugin/instance"
 import { Location } from "@opencode/core/location"
 import { sourceAssets } from "./assets"
 import { Adapter } from "../adapter"
+import { Claude } from "../claude"
 import { Runner } from "../runner"
 import { HarnessExe } from "./harness-exe"
 import { start } from "./process"
@@ -35,7 +37,11 @@ const program = Effect.scoped(
       { onListen: () => Effect.succeed(Effect.void) },
       (app) => HarnessExe.transform(transform(app)),
       undefined,
-      [SessionRunnerLLM.node.replace(Adapter.node), ...Runner.overrides(process.env)],
+      [
+        SessionRunnerLLM.node.replace(Adapter.node),
+        ...Runner.overrides(process.env),
+        ...(process.env.OPENCODE_HOST_WORKSPACES ? [InstancePlugins.node.replace(InstancePlugins.bound([Claude.plugin]))] : []),
+      ],
     )
     console.log(`server listening on ${JSON.stringify(server.address)}`)
     return yield* Effect.never

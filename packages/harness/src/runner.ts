@@ -454,6 +454,27 @@ export const claudeFor = (env: Record<string, string | undefined>, directory: st
     claudeProcess(hostClient(env), { provider: entry.provider, root: entry.root, url: env.OPENCODE_HOST_URL!, sha256 }, options)
 }
 
+/** The `.auth` folder of the first runner workspace entry, where `claude` signs in and reports its models. */
+export const authDirectory = (env: Record<string, string | undefined>) => path.win32.join(entries(env)[0]!.root, ".auth")
+
+/** Runs `claude` with `args` in the `.auth` workspace through the runner client; the handle lives in the caller's scope. */
+export const claudeAuth = (env: Record<string, string | undefined>, args: readonly string[], execEnv: Record<string, string>) => {
+  const entry = entries(env)[0]!
+  const cwd = authDirectory(env)
+  const sha256 = HarnessExe.claudeSha256
+  if (!sha256) throw new Error("no claude image to run on the runner")
+  return hostClient(env).exec({
+    provider: entry.provider,
+    workspace: workspaceOf(entry.root, cwd),
+    program: "claude",
+    args,
+    cwd,
+    env: execEnv,
+    sha256,
+    url: `${env.OPENCODE_HOST_URL}/harness/${sha256}.exe`,
+  })
+}
+
 /** The replacements that register the `runner` drivers and attach one workspace per configured entry. */
 export const overrides = (env: Record<string, string | undefined>): LayerNode.Replacements => {
   if (!env.OPENCODE_HOST_WORKSPACES) return []
