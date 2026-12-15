@@ -4,12 +4,16 @@ import { Failed, NotFound, WrongKind, type FilesImpl } from "@opencode/core/envi
 import { Workspace } from "@opencode/core/workspace"
 import { WorkspaceDriver } from "@opencode/core/workspace/driver"
 import type { LayerNode } from "@opencode/util/effect/layer-node"
-import { Cause, Context, Deferred, Effect, Layer, PlatformError, Queue, Redacted, Scope, Sink, Stream } from "effect"
+import type { SpawnedProcess } from "@anthropic-ai/claude-agent-sdk"
+import { Cause, Context, Deferred, Effect, Exit, Layer, PlatformError, Queue, Redacted, Scope, Sink, Stream } from "effect"
 import { ChildProcessSpawner } from "effect/process"
 import { createHash } from "node:crypto"
+import { EventEmitter } from "node:events"
 import { readFileSync } from "node:fs"
 import path from "node:path"
+import { Readable, Writable } from "node:stream"
 import { HarnessApi } from "./api"
+import { HarnessExe } from "./host/harness-exe"
 
 type Frame = Record<string, any>
 
@@ -314,6 +318,76 @@ export const spawn = (
     }),
 })
 
+/** Runs `claude` on a runner workspace as the Agent SDK's spawned process; the exec starts at once and its scope closes on exit. */
+export const claudeProcess = (
+  client: Client,
+  input: { readonly provider: string; readonly root: string; readonly url: string; readonly sha256: string },
+  options: { readonly args: readonly string[]; readonly cwd: string; readonly env: Record<string, string> },
+): SpawnedProcess => {
+  const events = new EventEmitter()
+  const scope = Effect.runSync(Scope.make())
+  const stdout = new Readable({ read() {} })
+  let killed = false
+  let exitCode: number | null = null
+  const ready = Effect.runPromise(
+    client
+      .exec({
+        provider: input.provider,
+        workspace: workspaceOf(input.root, options.cwd),
+        program: "claude",
+        args: options.args,
+        cwd: options.cwd,
+        env: options.env,
+        sha256: input.sha256,
+        url: `${input.url}/harness/${input.sha256}.exe`,
+      })
+      .pipe(Scope.provide(scope)),
+  )
+  const send = (data: Uint8Array, end?: boolean) => ready.then((handle) => Effect.runPromise(handle.stdin(data, end)))
+  void ready.then((handle) => {
+    Effect.runFork(
+      handle.started.pipe(Effect.catch((error) => Effect.sync(() => void events.emit("error", new Error(error))))),
+    )
+    Effect.runFork(
+      handle.output.pipe(
+        Stream.runForEach((chunk) =>
+          Effect.sync(() => void (chunk.stream === "stdout" ? stdout.push(chunk.bytes) : process.stderr.write(chunk.bytes))),
+        ),
+        Effect.ensuring(Effect.sync(() => void stdout.push(null))),
+        Effect.andThen(handle.exited),
+        Effect.flatMap((exit) =>
+          Effect.sync(() => {
+            exitCode = exit.code
+            events.emit("exit", exit.code, exit.signal)
+          }),
+        ),
+        Effect.ensuring(Scope.close(scope, Exit.void)),
+      ),
+    )
+  })
+  return {
+    stdin: new Writable({
+      write: (chunk, _encoding, done) => send(chunk).then(() => done(), done),
+      final: (done) => send(new Uint8Array(), true).then(() => done(), done),
+    }),
+    stdout,
+    get killed() {
+      return killed
+    },
+    get exitCode() {
+      return exitCode
+    },
+    kill: () => {
+      killed = true
+      void ready.then((handle) => Effect.runPromise(handle.kill))
+      return true
+    },
+    on: (event: string, listener: (...args: any[]) => void) => void events.on(event, listener),
+    once: (event: string, listener: (...args: any[]) => void) => void events.once(event, listener),
+    off: (event: string, listener: (...args: any[]) => void) => void events.off(event, listener),
+  }
+}
+
 export interface Entry {
   readonly prefix: string
   readonly provider: string
@@ -359,12 +433,25 @@ const hostClient = (env: Record<string, string | undefined>): Client =>
     ),
   ))
 
+const entryOf = (env: Record<string, string | undefined>, directory: string) =>
+  entries(env).find((candidate) => directory.toLowerCase().startsWith(candidate.prefix.toLowerCase()))
+
 /** The harness spawn for the runner workspace whose prefix holds `directory`, or undefined when none does. */
 export const forDirectory = (env: Record<string, string | undefined>, directory: string, sha256: string | undefined) => {
-  const entry = entries(env).find((candidate) => directory.toLowerCase().startsWith(candidate.prefix.toLowerCase()))
+  const entry = entryOf(env, directory)
   if (!entry) return undefined
   if (!sha256) throw new Error("no harness image to run on the runner")
   return spawn(hostClient(env), { provider: entry.provider, root: entry.root, url: env.OPENCODE_HOST_URL!, sha256 })
+}
+
+/** The `claude` process binder for the runner workspace whose prefix holds `directory`, or undefined when none does. */
+export const claudeFor = (env: Record<string, string | undefined>, directory: string) => {
+  const entry = entryOf(env, directory)
+  if (!entry) return undefined
+  const sha256 = HarnessExe.claudeSha256
+  if (!sha256) throw new Error("no claude image to run on the runner")
+  return (options: { readonly args: readonly string[]; readonly cwd: string; readonly env: Record<string, string> }) =>
+    claudeProcess(hostClient(env), { provider: entry.provider, root: entry.root, url: env.OPENCODE_HOST_URL!, sha256 }, options)
 }
 
 /** The replacements that register the `runner` drivers and attach one workspace per configured entry. */
