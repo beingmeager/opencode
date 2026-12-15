@@ -33,7 +33,9 @@ import { offlineModels } from "../../core/test/fixture/models"
 import { testEffect } from "../../core/test/lib/effect"
 import { permissionLayer } from "../../core/test/lib/permission"
 import { FakeClaude } from "../../core/test/plugin/provider/claude-agent/lib/fake-claude"
+import { Adapter, Calls, Keys, Spawn } from "../src/adapter"
 import type { HarnessApi } from "../src/api"
+import { Claude } from "../src/claude"
 
 const KEY = "router-key-1234"
 const HOST_URL = "http://127.0.0.1:11443"
@@ -46,13 +48,9 @@ type Frame = Record<string, any>
 const b64 = (text: string) => Buffer.from(text).toString("base64")
 
 const scratch = mkdtempSync(path.join(tmpdir(), "claude-test-"))
-const claudeFile = path.join(scratch, "claude.exe")
-const harnessFile = path.join(scratch, "harness.exe")
 const keyFile = path.join(scratch, "key")
-writeFileSync(claudeFile, "claude image bytes")
-writeFileSync(harnessFile, "harness image bytes")
 writeFileSync(keyFile, KEY)
-const CLAUDE_SHA = createHash("sha256").update(readFileSync(claudeFile)).digest("hex")
+const CLAUDE_SHA = createHash("sha256").update(readFileSync(process.env.OPENCODE_CLAUDE_EXE!)).digest("hex")
 
 const AUTH = `${ROOT}\\.auth`
 const LOGGED_IN = JSON.stringify(
@@ -140,8 +138,6 @@ const server = Bun.serve({
 })
 
 const hostEnv = {
-  OPENCODE_CLAUDE_EXE: claudeFile,
-  OPENCODE_HARNESS_EXE: harnessFile,
   OPENCODE_HOST_URL: HOST_URL,
   OPENCODE_HOST_RUNNER: `ws://127.0.0.1:${server.port}`,
   OPENCODE_HOST_RUNNER_KEY_FILE: keyFile,
@@ -152,10 +148,7 @@ const saved = Object.fromEntries([...Object.keys(hostEnv), ...varied].map((key) 
 const restore = () =>
   Object.entries(saved).forEach(([key, value]) => (value === undefined ? delete process.env[key] : (process.env[key] = value)))
 
-// HarnessExe reads its image paths at import time.
 Object.assign(process.env, hostEnv)
-const { Adapter, Calls, Keys, Spawn } = await import("../src/adapter")
-const { Claude } = await import("../src/claude")
 
 beforeEach(() => {
   Object.assign(process.env, hostEnv)
