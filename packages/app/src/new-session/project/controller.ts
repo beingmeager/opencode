@@ -1,5 +1,6 @@
 import { createMemo } from "solid-js"
 import { useDirectoryPicker } from "@/workspaces/selection/picker"
+import { projectWorkspace } from "@/workspaces/selection/machine"
 import { type ServerCtx, useGlobal } from "@/runtime/server/runtime"
 import { useServer } from "@/runtime/server/current"
 import { useServerSDK } from "@/runtime/server/client"
@@ -63,17 +64,19 @@ export function createComposerProjectControls(props: { draftId: string; worktree
     })
   })
 
-  const selectProject = (directory: string, serverKey?: string, workspace?: string) => {
+  const selectProject = (directory: string, serverKey?: string, workspace?: string, workspaceID?: string) => {
     const connection = serverKey
       ? servers.list.find((connection) => ServerConnection.key(connection) === serverKey)
       : projectServer()
 
     if (!connection) return
 
-    global.serverCtx(ServerConnection.key(connection))?.projects.touch(directory)
+    const ctx = global.serverCtx(ServerConnection.key(connection))
+    ctx?.projects.touch(directory)
     tabs.updateDraft(props.draftId, {
       server: ServerConnection.key(connection),
       directory,
+      workspaceID: workspaceID ?? projectWorkspace(ctx?.projects.forDirectory(directory)?.id),
       worktree: workspace ?? workspaceSelectionDestination(props.worktree(), location().directory),
       branch: undefined,
     })
@@ -89,12 +92,12 @@ export function createComposerProjectControls(props: { draftId: string; worktree
       server: connection,
       location: ServerConnection.key(connection) === ServerConnection.key(projectServer()) ? location().ref : undefined,
       title,
-      onSelect: (result) => {
+      onSelect: (result, workspaceID) => {
         const directory = Array.isArray(result) ? result[0] : result
 
         if (!directory) return
-        void global.serverCtx(ServerConnection.key(connection))?.projects.add(directory)
-        selectProject(directory, serverKey)
+        void global.serverCtx(ServerConnection.key(connection))?.projects.add(directory, workspaceID)
+        selectProject(directory, serverKey, undefined, workspaceID)
       },
     })
   }

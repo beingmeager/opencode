@@ -1,0 +1,17 @@
+.directory-picker-machine {
+  margin-inline-start: auto;
+  max-width: 200px;
+  height: 24px;
+  border: 0.5px solid var(--v2-border-border-base);
+  border-radius: 4px;
+  background: var(--v2-background-bg-layer-02);
+  color: var(--v2-text-text-base);
+  font-size: 12px;
+}
+
+.directory-picker-new-folder {
+  display: flex;
+  margin-inline-start: auto;
+  align-items: center;
+  gap: 4px;
+}

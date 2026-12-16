@@ -22,6 +22,7 @@ import {
   type ServerControllersEvent,
 } from "./machine"
 import { pathKey } from "@/workspaces/path-key"
+import { projectMachine } from "@/workspaces/selection/machine"
 import { useServerHealth } from "@/runtime/server/health"
 import { selectServerHostname } from "@/runtime/server/health-machine"
 import { createServerSdkContext } from "./client"
@@ -282,6 +283,7 @@ function createServerController(
   }
 
   const list = createMemo(() => sync.data.project.map(withLocalMeta))
+  const keyOf = (project: Pick<Project, "worktree"> & { id?: string }) => `${projectMachine(project.id ?? "")}\0${pathKey(project.worktree)}`
 
   // One directory can belong to several project IDs, for example a folder resolved before `.git` existed and again
   // after a remote was added. The list is most recent first, so the first project per path is the current one.
@@ -289,7 +291,7 @@ function createServerController(
     const seen = new Set<string>()
 
     return list().filter((project) => {
-      const key = pathKey(project.worktree)
+      const key = keyOf(project)
 
       if (seen.has(key)) return false
       seen.add(key)
@@ -301,19 +303,20 @@ function createServerController(
   // The projects this client has used, in server order. Using any ID of a path shows that path's current project.
   const used = createMemo(() => {
     const ids = new Set(projects.used())
-    const paths = new Set(list().flatMap((project) => (ids.has(project.id) ? [pathKey(project.worktree)] : [])))
+    const paths = new Set(list().flatMap((project) => (ids.has(project.id) ? [keyOf(project)] : [])))
 
-    return unique().filter((project) => paths.has(pathKey(project.worktree)))
+    return unique().filter((project) => paths.has(keyOf(project)))
   })
 
-  const forDirectory = (directory: string): Project | undefined => {
+  const forDirectory = (directory: string, machine?: string): Project | undefined => {
     const key = pathKey(directory)
+    const items = machine === undefined ? list() : list().filter((project) => projectMachine(project.id) === machine)
 
     return (
-      list().find(
+      items.find(
         (project) => pathKey(project.worktree) === key || project.sandboxes.some((sandbox) => pathKey(sandbox) === key),
       ) ??
-      list()
+      items
         .filter((project) => isProjectDirectory(project, directory))
         .toSorted((a, b) => b.worktree.length - a.worktree.length)[0]
     )
@@ -329,9 +332,11 @@ function createServerController(
 
   // Resolving a directory registers its project on the server; the list then reloads to include it, and the
   // project becomes this client's last used one.
-  function add(directory: string) {
+  function add(directory: string, workspaceID?: string) {
+    const location = workspaceID ? { directory, workspaceID } : { directory }
+
     return sdk.api.location
-      .get({ location: { directory } })
+      .get({ location })
       .then(async (location) => {
         await sync.project.refresh()
         projects.touch(location.project.id)
@@ -365,15 +370,15 @@ function createServerController(
       forSession: (session: SessionInfo): Project | undefined => projectForSession(session, list()),
       last: () => list().find((project) => project.id === projects.last()),
       // Marks the project of a directory as used from this client, and as the last one.
-      touch(directory: string) {
-        const id = forDirectory(directory)?.id
+      touch(directory: string, machine?: string) {
+        const id = forDirectory(directory, machine)?.id
 
         if (id) projects.touch(id)
       },
       // Removes a project from this client's used projects until it is used again; the server keeps it.
-      hide(project: Pick<Project, "worktree">) {
-        const key = pathKey(project.worktree)
-        projects.hide(list().flatMap((item) => (pathKey(item.worktree) === key ? [item.id] : [])))
+      hide(project: Pick<Project, "worktree"> & { id?: string }) {
+        const key = keyOf(project)
+        projects.hide(list().flatMap((item) => (keyOf(item) === key ? [item.id] : [])))
       },
     },
     notification,

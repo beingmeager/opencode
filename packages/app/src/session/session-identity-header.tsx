@@ -1,4 +1,5 @@
 import type { SessionInfo } from "@opencode/client/promise"
+import { projectWorkspace } from "@/workspaces/selection/machine"
 import type { MountedSession, SessionScreen } from "@opencode/plugin/gui"
 import { Icon } from "@opencode/ui/icon"
 import { Menu } from "@opencode/ui/menu"
@@ -139,15 +140,16 @@ export function SessionLocation(props: {
     return root ? getFilename(root) : undefined
   })
 
+  const at = (directory: string) => ({ directory, workspaceID: projectWorkspace(props.project?.id) })
   const git = () => !!props.project?.vcs
 
   const label = createMemo(() => [projectName(), worktree()].filter(Boolean).join(" / "))
 
   const branch = () =>
-    props.directory ? server.ctx.data.location.vcs.info({ directory: props.directory })?.branch.current : undefined
+    props.directory ? server.ctx.data.location.vcs.info(at(props.directory))?.branch.current : undefined
 
   const baseBranch = () =>
-    props.project ? server.ctx.data.location.vcs.info({ directory: props.project.worktree })?.branch.current : undefined
+    props.project ? server.ctx.data.location.vcs.info(at(props.project.worktree))?.branch.current : undefined
 
   // Revealing a path only makes sense on the machine the app runs on.
   const canReveal = () =>
@@ -157,10 +159,10 @@ export function SessionLocation(props: {
     setStore("open", open)
 
     if (!open || !props.directory || !git()) return
-    void server.ctx.data.location.vcs.sync({ directory: props.directory }).catch(() => undefined)
+    void server.ctx.data.location.vcs.sync(at(props.directory)).catch(() => undefined)
 
     if (props.project && props.project.worktree !== props.directory)
-      void server.ctx.data.location.vcs.sync({ directory: props.project.worktree }).catch(() => undefined)
+      void server.ctx.data.location.vcs.sync(at(props.project.worktree)).catch(() => undefined)
   }
 
   const copyText = async (text: string) => {

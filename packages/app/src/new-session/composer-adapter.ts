@@ -11,6 +11,7 @@ import { useLocal } from "@/providers/models/selection"
 import { useData, useServer } from "@/runtime/server/current"
 import { useServerSDK } from "@/runtime/server/client"
 import { useTabs } from "@/shell/tabs/tabs"
+import { useWorkspaceLocation } from "@/workspaces/location"
 import { createWorktree } from "@/workspaces/create"
 import { showToast } from "@/shell/notifications/toast"
 import type { DraftMcpControls } from "./mcp"
@@ -92,6 +93,7 @@ export function createNewSessionComposerAdapter(props: {
   const serverSDK = useServerSDK()
   const tabs = useTabs()
   const language = useLanguage()
+  const workspace = useWorkspaceLocation()
   const model = createComposerModelSelection({ agent: () => local.agent.current() })
   const controls = createComposerControls({ model })
 
@@ -204,7 +206,7 @@ export function createNewSessionComposerAdapter(props: {
                       providerID: selection.model.providerID,
                       variant: selection.variant,
                     },
-                    location: { directory: effect.directory },
+                    location: { directory: effect.directory, workspaceID: workspace().ref.workspaceID },
                   })
                   .request.then(
                     () => {

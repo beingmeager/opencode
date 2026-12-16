@@ -438,6 +438,10 @@ export const dict = {
   "dialog.directory.recentProject": "{{name}} ({{path}})",
   "dialog.directory.gitRepo": "git repo",
   "dialog.directory.readError": "Unable to read this folder",
+  "dialog.directory.machine": "Machine",
+  "dialog.directory.machine.host": "Host",
+  "dialog.directory.newFolder": "New folder",
+  "dialog.directory.newFolder.create": "Create",
 
   "dialog.server.add.title": "Add server",
   "dialog.server.add.url": "Server address",

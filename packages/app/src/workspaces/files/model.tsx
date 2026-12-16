@@ -52,6 +52,7 @@ export const { use: useFile, provider: FileProvider } = createSimpleContext({
     const attachment = usePluginAttachment()
 
     const scope = createMemo(() => sdk().directory)
+    const at = (directory: string) => ({ directory, workspaceID: sdk().ref.workspaceID })
     const path = createPathHelpers(scope, () => server.ctx.sync.data.path.home)
 
     const cache = createFileContentCache()
@@ -65,7 +66,7 @@ export const { use: useFile, provider: FileProvider } = createSimpleContext({
     const tree = createFileTreeStore({
       normalizeDir: path.normalizeDir,
       list: (dir) =>
-        serverSDK.api.file.list({ path: dir, location: { directory: scope() } }).then((x) =>
+        serverSDK.api.file.list({ path: dir, location: at(scope()) }).then((x) =>
           x.data.map((entry) => ({
             ...entry,
             name: getFilename(entry.path),
@@ -169,8 +170,8 @@ export const { use: useFile, provider: FileProvider } = createSimpleContext({
             : read(
                 file,
                 path.absolute(file)
-                  ? { path: getFilename(file), location: { directory: getDirectory(file) } }
-                  : { path: file, location: { directory } },
+                  ? { path: getFilename(file), location: at(getDirectory(file)) }
+                  : { path: file, location: at(directory) },
                 controller.signal,
               ),
         )
@@ -294,7 +295,7 @@ export const { use: useFile, provider: FileProvider } = createSimpleContext({
 
       const parent = /[\\/]/.test(file) ? getDirectory(file) : undefined
 
-      return serverSDK.api.file.list({ path: parent, location: { directory: scope() } }).then(
+      return serverSDK.api.file.list({ path: parent, location: at(scope()) }).then(
         (x) => x.data.some((entry) => entry.type === "file" && getFilename(entry.path) === getFilename(file)),
         () => false,
       )
@@ -304,7 +305,7 @@ export const { use: useFile, provider: FileProvider } = createSimpleContext({
       serverSDK.api.file
         .find(
           {
-            location: { directory: sdk().directory },
+            location: at(sdk().directory),
             query,
             type: dirs === "true" ? undefined : "file",
             limit: options?.limit,
@@ -346,14 +347,14 @@ export const { use: useFile, provider: FileProvider } = createSimpleContext({
       const file = path.normalize(input)
 
       if (!file || path.absolute(file)) return
-      void serverSDK.api.experimental.file.watch({ path: file, location: { directory: scope() } }).catch(() => {})
+      void serverSDK.api.experimental.file.watch({ path: file, location: at(scope()) }).catch(() => {})
     }
 
     const unwatch = (input: string) => {
       const file = path.normalize(input)
 
       if (!file || path.absolute(file)) return
-      void serverSDK.api.experimental.file.unwatch({ path: file, location: { directory: scope() } }).catch(() => {})
+      void serverSDK.api.experimental.file.unwatch({ path: file, location: at(scope()) }).catch(() => {})
     }
 
     createEffect(() => {

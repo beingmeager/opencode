@@ -16,7 +16,10 @@ import {
 import { TextInput } from "@opencode/ui/text-input"
 import { Tooltip } from "@opencode/ui/tooltip"
 import { useDialog } from "@opencode/ui/context/dialog"
-import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show, untrack } from "solid-js"
+import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show, untrack, type JSX } from "solid-js"
+import type { ServerSDK } from "@/runtime/server/client"
+import { HOST, projectMachine } from "./machine"
+import { NewFolder } from "./new-folder"
 import { useServer } from "@/runtime/server/current"
 import { inferHomeDirectory } from "@/runtime/server/global-sync/bootstrap"
 import { useLanguage } from "@/runtime/i18n/language"
@@ -68,18 +71,22 @@ const FOLDER_OPEN_MASK = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.or
 interface DirectoryPickerDialogProps {
   title?: string
   multiple?: boolean
-  onSelect: (result: string | string[] | null) => void
+  onSelect: (result: string | string[] | null, workspaceID?: string) => void
   server: ServerConnection.Any
   location?: LocationRef
   mode?: "directory" | "file"
   start?: string
+  machine?: string
+  sdk?: ServerSDK
+  header?: JSX.Element
+  mkdir?: (path: string) => Promise<unknown>
 }
 
 export function DirectoryPickerDialog(props: DirectoryPickerDialogProps) {
   const servers = useServers()
   const serverCtx = useServer().ctx
   const sync = serverCtx.sync
-  const sdk = serverCtx.sdk
+  const sdk = props.sdk ?? serverCtx.sdk
   const dialog = useDialog()
   const language = useLanguage()
   const policy = pickerMode(props.mode ?? "directory", props.start)
@@ -151,6 +158,7 @@ export function DirectoryPickerDialog(props: DirectoryPickerDialogProps) {
     return items
       .filter((project) => {
         if (!project.worktree || project.id === "global") return false
+        if (projectMachine(project.id) !== (props.machine ?? HOST)) return false
         const key = pathKey(project.worktree)
 
         if (seen.has(key)) return false
@@ -653,6 +661,7 @@ export function DirectoryPickerDialog(props: DirectoryPickerDialogProps) {
               </span>
             )}
           </Show>
+          {props.header}
         </div>
       </DialogHeader>
       <Divider />
@@ -832,6 +841,9 @@ export function DirectoryPickerDialog(props: DirectoryPickerDialogProps) {
                 )}
               </For>
             </nav>
+            <Show when={props.mkdir}>
+              {(create) => <NewFolder root={treeView().root} create={create()} onCreated={navigate} />}
+            </Show>
           </div>
           <div
             class="directory-picker-browser"

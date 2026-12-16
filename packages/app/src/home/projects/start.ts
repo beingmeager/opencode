@@ -9,6 +9,7 @@ import { tabKey, useTabs } from "@/shell/tabs/tabs"
 import { tabProjectDirectory } from "@/shell/tabs/project-sessions"
 import { pathKey } from "@/workspaces/path-key"
 import { useDirectoryPicker } from "@/workspaces/selection/picker"
+import { projectMachine, projectWorkspace } from "@/workspaces/selection/machine"
 import { createProjectActions } from "./actions"
 
 type StartTarget =
@@ -91,8 +92,13 @@ export function useProjectStart() {
     }
 
     if (next.type === "new") {
-      global.serverCtx(server)?.projects.touch(next.project.worktree)
-      void tabs.newDraft({ server, directory: next.project.worktree, draftID })
+      global.serverCtx(server)?.projects.touch(next.project.worktree, projectMachine(next.project.id))
+      void tabs.newDraft({
+        server,
+        directory: next.project.worktree,
+        workspaceID: projectWorkspace(next.project.id),
+        draftID,
+      })
 
       return true
     }
@@ -100,10 +106,10 @@ export function useProjectStart() {
     picker({
       server: conn,
       title: language.t("session.new.project.add"),
-      onSelect(result) {
+      onSelect(result, workspaceID) {
         const directory = Array.isArray(result) ? result[0] : result
 
-        if (directory) void global.serverCtx(server)?.projects.add(directory)
+        if (directory) void global.serverCtx(server)?.projects.add(directory, workspaceID)
       },
     })
 

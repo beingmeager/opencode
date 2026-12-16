@@ -11,6 +11,7 @@ import { useServerSDK } from "@/runtime/server/client"
 import { useData } from "@/runtime/server/current"
 import { formatServerError } from "@/runtime/server/errors"
 import { ServerConnection } from "@/runtime/server/registry"
+import { projectWorkspace } from "@/workspaces/selection/machine"
 import { useGlobal } from "@/runtime/server/runtime"
 import { useProviderAccountActions } from "@/settings/providers/account-actions"
 import { providerAccounts, type ProviderAccount } from "@/settings/providers/accounts"
@@ -266,6 +267,7 @@ export function createProviderDialogController(options: {
       {
         server: ServerConnection.key(serverSDK.server),
         directory: options.directory ?? data.location.default().directory,
+        workspaceID: projectWorkspace(global.serverCtx(ServerConnection.key(serverSDK.server))?.projects.forDirectory(options.directory ?? "")?.id),
       },
       undefined,
       effect.selection,

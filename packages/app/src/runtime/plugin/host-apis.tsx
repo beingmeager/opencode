@@ -44,6 +44,7 @@ import { useGlobal, type ServerCtx } from "@/runtime/server/runtime"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
 import { isServerIncompatible } from "@/runtime/server/health-machine"
 import { useDirectoryPicker } from "@/workspaces/selection/picker"
+import { projectWorkspace } from "@/workspaces/selection/machine"
 import { SessionRouteKey, SessionStateKey, type ServerScope } from "@/runtime/server/scope"
 import { findSessionTab, tabKey, useTabs, type Tab } from "@/shell/tabs/tabs"
 import { openNotificationSession } from "@/shell/notifications/notification"
@@ -1009,13 +1010,13 @@ export function createPluginAttachment(apis: HostApis) {
         picker({
           server,
           title: effect.title,
-          onSelect: (value) => {
+          onSelect: (value, workspaceID) => {
             const directory = Array.isArray(value) ? value[0] : value
 
             if (!directory) return
             const key = ServerConnection.key(server)
-            void global.serverCtx(key)?.projects.add(directory)
-            void tabs.newDraft({ server: key, directory })
+            void global.serverCtx(key)?.projects.add(directory, workspaceID)
+            void tabs.newDraft({ server: key, directory, workspaceID })
           },
         }),
       )
@@ -1192,7 +1193,10 @@ export function createPluginAttachment(apis: HostApis) {
     draft: (input) => {
       const server = servers.list.find((conn) => ServerConnection.key(conn) === input.server)
 
-      if (server) void tabs.newDraft({ server: ServerConnection.key(server), directory: input.directory }, input.prompt)
+      if (!server) return
+      const key = ServerConnection.key(server)
+      const workspaceID = projectWorkspace(global.serverCtx(key)?.projects.forDirectory(input.directory)?.id)
+      void tabs.newDraft({ server: key, directory: input.directory, workspaceID }, input.prompt)
     },
     command: (id) => void run(id),
     font: () => terminalFontFamily(settings.appearance.terminalFont()),

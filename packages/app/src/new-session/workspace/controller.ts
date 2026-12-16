@@ -58,6 +58,7 @@ export function createNewSessionWorkspaceController(input: {
   setSelectedBranch: (branch: string | undefined) => void
 }) {
   const sdk = useWorkspaceLocation()
+  const at = (directory: string) => ({ directory, workspaceID: sdk().ref.workspaceID })
   const serverSDK = useServerSDK()
   const data = useData()
   const settings = useSettings()
@@ -66,7 +67,7 @@ export function createNewSessionWorkspaceController(input: {
   const [state, setState] = createStore<{ existing?: { projectID: string; directory: string } }>({})
 
   const currentProject = createMemo(() => {
-    const projectID = data.location.info({ directory: sdk().directory })?.project.id
+    const projectID = data.location.info(at(sdk().directory))?.project.id
     const current = projectID ? data.project.get(projectID) : undefined
 
     return current ? normalizeProjectInfo(current) : undefined
@@ -132,7 +133,7 @@ export function createNewSessionWorkspaceController(input: {
   const visible = createMemo(() =>
     resolveNewSessionGit({
       projectVcs: currentProject()?.vcs,
-      branch: data.location.vcs.info({ directory: sdk().directory })?.branch.current,
+      branch: data.location.vcs.info(at(sdk().directory))?.branch.current,
     }),
   )
 
@@ -173,21 +174,21 @@ export function createNewSessionWorkspaceController(input: {
   // A draft opened from a worktree session keeps that worktree as its directory; Local still runs in the main checkout.
   const projectRoot = createMemo(
     () =>
-      data.location.info({ directory: sdk().directory })?.project.canonical ??
+      data.location.info(at(sdk().directory))?.project.canonical ??
       currentProject()?.worktree ??
       sdk().directory,
   )
 
   createEffect(() => {
     void Promise.all([
-      data.location.syncInfo({ directory: sdk().directory }),
+      data.location.syncInfo(at(sdk().directory)),
       data.project.sync(),
-      data.location.vcs.sync({ directory: sdk().directory }),
+      data.location.vcs.sync(at(sdk().directory)),
     ]).catch(() => undefined)
   })
   createEffect(() => {
     if ((value() !== "main" && value() !== "create") || sameDirectory(projectRoot(), sdk().directory)) return
-    void data.location.vcs.sync({ directory: projectRoot() }).catch(() => undefined)
+    void data.location.vcs.sync(at(projectRoot())).catch(() => undefined)
   })
   // Only the selected worktree feeds the branch label. Syncing every worktree in the inventory boots
   // each one on the server, which then emits `agent.updated` and makes the client run the full
@@ -199,7 +200,7 @@ export function createNewSessionWorkspaceController(input: {
     const project = currentProject()
 
     if (project) setState("existing", { projectID: project.id, directory: selection })
-    void data.location.vcs.sync({ directory: selection }).catch(() => undefined)
+    void data.location.vcs.sync(at(selection)).catch(() => undefined)
   })
 
   const branch = createMemo(() =>
@@ -207,13 +208,13 @@ export function createNewSessionWorkspaceController(input: {
       worktree: value(),
       root: projectRoot(),
       createBranch: input.selectedBranch(),
-      worktreeBranch: (worktree) => data.location.vcs.info({ directory: worktree })?.branch.current,
+      worktreeBranch: (worktree) => data.location.vcs.info(at(worktree))?.branch.current,
     }),
   )
 
   // A missing checkout is loading; a loaded checkout may have a detached HEAD.
   const checkout = createMemo(() => {
-    const info = data.location.vcs.info({ directory: checkoutDirectory(value(), projectRoot()) })
+    const info = data.location.vcs.info(at(checkoutDirectory(value(), projectRoot())))
 
     return info ? { branch: info.branch.current } : undefined
   })
@@ -283,7 +284,7 @@ export function createNewSessionWorkspaceController(input: {
     },
     branches: (search: string, signal?: AbortSignal) =>
       serverSDK.api.vcs.branch
-        .list({ location: { directory: projectRoot() }, search, limit: 50 }, { signal })
+        .list({ location: at(projectRoot()), search, limit: 50 }, { signal })
         .then((response) => response.data),
   }
 }

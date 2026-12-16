@@ -9,7 +9,7 @@ import type { LocationRef } from "@opencode/client/promise"
 import { directoryPickerKind } from "./policy"
 
 const DirectoryPickerDialog = lazy(() =>
-  import("./dialog").then((module) => ({ default: module.DirectoryPickerDialog })),
+  import("./machine-picker").then((module) => ({ default: module.MachineDirectoryPicker })),
 )
 
 type DirectoryPickerInput = {
@@ -17,7 +17,7 @@ type DirectoryPickerInput = {
   location?: LocationRef
   title?: string
   multiple?: boolean
-  onSelect: (result: string | string[] | null) => void
+  onSelect: (result: string | string[] | null, workspaceID?: string) => void
 }
 
 export function useDirectoryPicker() {
@@ -45,9 +45,9 @@ export function useDirectoryPicker() {
     let selected = false
     const id = uuid()
 
-    const onSelect = (result: string | string[] | null) => {
+    const onSelect = (result: string | string[] | null, workspaceID?: string) => {
       selected = result !== null
-      input.onSelect(result)
+      input.onSelect(result, workspaceID)
     }
 
     const cancel = () => {
