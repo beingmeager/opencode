@@ -17,6 +17,6 @@ Returns: `{ location: Location.PublicRef; data: Model.Info }`
 
 ## Types
 
-- `Location.PublicRef`: `{ directory: string; workspaceID?: string }`
+- `Location.PublicRef`: `{ directory: string }`
 - `Model.Info`: `{ id, modelID, providerID, canonical, type, family, name, compatibility, package, settings, headers, body, capabilities, variants, experimental, time, cost, status, enabled, limit }`
 - `Model.Type`: `"chat" | "decision" | "image" | "video" | string`

@@ -10,7 +10,6 @@ import type { RelativePath } from "@opencode/schema/schema"
 import type { Model } from "@opencode/schema/model"
 import type { Permission } from "@opencode/schema/permission"
 import type { SessionMessage } from "@opencode/schema/session-message"
-import type { Workspace } from "@opencode/schema/workspace"
 import type { SessionInbox } from "@opencode/schema/session-inbox"
 import type { PromptInput } from "@opencode/schema/prompt-input"
 import type { AgentAttachment } from "@opencode/schema/prompt"
@@ -23,6 +22,7 @@ import type { InstructionEntry } from "@opencode/schema/instruction-entry"
 import type { Schema } from "effect"
 import type { Event } from "@opencode/schema/event"
 import type { EventLog } from "@opencode/schema/event-log"
+import type { Workspace } from "@opencode/schema/workspace"
 import type { Instruction } from "@opencode/schema/instruction"
 import type { Snapshot } from "@opencode/schema/snapshot"
 import type { Shell } from "@opencode/schema/shell"
@@ -71,9 +71,7 @@ export interface ServerApi<E = never> {
   readonly connect: ServerConnectOperation<E>
 }
 
-export type LocationGetInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type LocationGetInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type LocationGetOutput = Location.PublicInfo
 export type LocationGetOperation<E = never> = (input?: LocationGetInput) => Effect.Effect<LocationGetOutput, E>
 
@@ -85,15 +83,13 @@ export interface LocationApi<E = never> {
   readonly reload: LocationReloadOperation<E>
 }
 
-export type AgentListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type AgentListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type AgentListOutput = { readonly location: Location.PublicRef; readonly data: ReadonlyArray<Agent.Info> }
 export type AgentListOperation<E = never> = (input?: AgentListInput) => Effect.Effect<AgentListOutput, E>
 
 export type AgentGetInput = {
   readonly agentID: Agent.ID
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 export type AgentGetOutput = { readonly location: Location.PublicRef; readonly data: Agent.Info }
 export type AgentGetOperation<E = never> = (input: AgentGetInput) => Effect.Effect<AgentGetOutput, E>
@@ -103,28 +99,26 @@ export interface AgentApi<E = never> {
   readonly get: AgentGetOperation<E>
 }
 
-export type PluginListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type PluginListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type PluginListOutput = { readonly location: Location.PublicRef; readonly data: ReadonlyArray<Plugin.Info> }
 export type PluginListOperation<E = never> = (input?: PluginListInput) => Effect.Effect<PluginListOutput, E>
 
 export type PluginGuiInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly id: Plugin.ID
 }
 export type PluginGuiOutput = { readonly location: Location.PublicRef; readonly data: Plugin.GuiBundle }
 export type PluginGuiOperation<E = never> = (input: PluginGuiInput) => Effect.Effect<PluginGuiOutput, E>
 
 export type PluginCheckInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly target?: string | undefined
 }
 export type PluginCheckOutput = { readonly location: Location.PublicRef; readonly data: ReadonlyArray<Plugin.Info> }
 export type PluginCheckOperation<E = never> = (input?: PluginCheckInput) => Effect.Effect<PluginCheckOutput, E>
 
 export type PluginUpdateInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly targets: ReadonlyArray<string>
 }
 export type PluginUpdateOutput = void
@@ -210,7 +204,6 @@ export type SessionUpdateOperation<E = never> = (input: SessionUpdateInput) => E
 export type SessionMoveInput = {
   readonly sessionID: Session.ID
   readonly directory: AbsolutePath
-  readonly workspaceID?: Workspace.ID | undefined
   readonly delivery?: SessionInbox.Delivery | undefined
 }
 export type SessionMoveOutput = void
@@ -1494,15 +1487,13 @@ export interface MessageApi<E = never> {
 }
 
 export type ModelListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly types?: ReadonlyArray<Model.Type> | undefined
 }
 export type ModelListOutput = { readonly location: Location.PublicRef; readonly data: ReadonlyArray<Model.Info> }
 export type ModelListOperation<E = never> = (input?: ModelListInput) => Effect.Effect<ModelListOutput, E>
 
-export type ModelDefaultInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type ModelDefaultInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type ModelDefaultOutput = { readonly location: Location.PublicRef; readonly data: Model.Info | undefined }
 export type ModelDefaultOperation<E = never> = (input?: ModelDefaultInput) => Effect.Effect<ModelDefaultOutput, E>
 
@@ -1606,15 +1597,13 @@ export interface ExperimentalVoiceApi<E = never> {
   readonly session: ExperimentalVoiceSessionOperation<E>
 }
 
-export type ProviderListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type ProviderListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type ProviderListOutput = { readonly location: Location.PublicRef; readonly data: ReadonlyArray<Provider.Info> }
 export type ProviderListOperation<E = never> = (input?: ProviderListInput) => Effect.Effect<ProviderListOutput, E>
 
 export type ProviderGetInput = {
   readonly providerID: Provider.ID
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 export type ProviderGetOutput = { readonly location: Location.PublicRef; readonly data: Provider.Info }
 export type ProviderGetOperation<E = never> = (input: ProviderGetInput) => Effect.Effect<ProviderGetOutput, E>
@@ -1624,9 +1613,7 @@ export interface ProviderApi<E = never> {
   readonly get: ProviderGetOperation<E>
 }
 
-export type IntegrationListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type IntegrationListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type IntegrationListOutput = {
   readonly location: Location.PublicRef
   readonly data: ReadonlyArray<Integration.Info>
@@ -1637,14 +1624,14 @@ export type IntegrationListOperation<E = never> = (
 
 export type IntegrationGetInput = {
   readonly integrationID: Integration.ID
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 export type IntegrationGetOutput = { readonly location: Location.PublicRef; readonly data: Integration.Info }
 export type IntegrationGetOperation<E = never> = (input: IntegrationGetInput) => Effect.Effect<IntegrationGetOutput, E>
 
 export type IntegrationConnectKeyInput = {
   readonly integrationID: Integration.ID
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly key: string
   readonly answer?: Form.Answer | undefined
   readonly label?: string | undefined
@@ -1656,7 +1643,7 @@ export type IntegrationConnectKeyOperation<E = never> = (
 
 export type IntegrationConnectExternalInput = {
   readonly integrationID: Integration.ID
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly methodID: Integration.MethodID
   readonly answer?: Form.Answer | undefined
   readonly label?: string | undefined
@@ -1668,7 +1655,7 @@ export type IntegrationConnectExternalOperation<E = never> = (
 
 export type IntegrationOauthConnectInput = {
   readonly integrationID: Integration.ID
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly methodID: Integration.MethodID
   readonly answer?: Form.Answer | undefined
   readonly label?: string | undefined
@@ -1684,7 +1671,7 @@ export type IntegrationOauthConnectOperation<E = never> = (
 export type IntegrationOauthStatusInput = {
   readonly integrationID: Integration.ID
   readonly attemptID: Integration.AttemptID
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 export type IntegrationOauthStatusOutput = {
   readonly location: Location.PublicRef
@@ -1697,7 +1684,7 @@ export type IntegrationOauthStatusOperation<E = never> = (
 export type IntegrationOauthCompleteInput = {
   readonly integrationID: Integration.ID
   readonly attemptID: Integration.AttemptID
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly code?: string | undefined
 }
 export type IntegrationOauthCompleteOutput = void
@@ -1708,7 +1695,7 @@ export type IntegrationOauthCompleteOperation<E = never> = (
 export type IntegrationOauthCancelInput = {
   readonly integrationID: Integration.ID
   readonly attemptID: Integration.AttemptID
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 export type IntegrationOauthCancelOutput = void
 export type IntegrationOauthCancelOperation<E = never> = (
@@ -1717,7 +1704,7 @@ export type IntegrationOauthCancelOperation<E = never> = (
 
 export type IntegrationCommandConnectInput = {
   readonly integrationID: Integration.ID
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly methodID: Integration.MethodID
   readonly label?: string | undefined
 }
@@ -1732,7 +1719,7 @@ export type IntegrationCommandConnectOperation<E = never> = (
 export type IntegrationCommandStatusInput = {
   readonly integrationID: Integration.ID
   readonly attemptID: Integration.AttemptID
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 export type IntegrationCommandStatusOutput = {
   readonly location: Location.PublicRef
@@ -1745,7 +1732,7 @@ export type IntegrationCommandStatusOperation<E = never> = (
 export type IntegrationCommandCancelInput = {
   readonly integrationID: Integration.ID
   readonly attemptID: Integration.AttemptID
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 export type IntegrationCommandCancelOutput = void
 export type IntegrationCommandCancelOperation<E = never> = (
@@ -1779,7 +1766,7 @@ export interface IntegrationApi<E = never> {
 }
 
 export type ExperimentalIntegrationWellknownAddInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly url: string
 }
 export type ExperimentalIntegrationWellknownAddOutput = void
@@ -1791,15 +1778,11 @@ export interface ExperimentalIntegrationApi<E = never> {
   readonly wellknown: { readonly add: ExperimentalIntegrationWellknownAddOperation<E> }
 }
 
-export type McpListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type McpListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type McpListOutput = { readonly location: Location.PublicRef; readonly data: ReadonlyArray<Mcp.Server> }
 export type McpListOperation<E = never> = (input?: McpListInput) => Effect.Effect<McpListOutput, E>
 
-export type McpResourceCatalogInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type McpResourceCatalogInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type McpResourceCatalogOutput = { readonly location: Location.PublicRef; readonly data: Mcp.ResourceCatalog }
 export type McpResourceCatalogOperation<E = never> = (
   input?: McpResourceCatalogInput,
@@ -1830,7 +1813,7 @@ export interface McpApi<E = never> {
 
 export type ExperimentalMcpAddInput = {
   readonly server: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly config: Mcp.LocalConfig | Mcp.RemoteConfig
 }
 export type ExperimentalMcpAddOutput = void
@@ -1840,7 +1823,7 @@ export type ExperimentalMcpAddOperation<E = never> = (
 
 export type ExperimentalMcpRemoveInput = {
   readonly server: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 export type ExperimentalMcpRemoveOutput = void
 export type ExperimentalMcpRemoveOperation<E = never> = (
@@ -1849,7 +1832,7 @@ export type ExperimentalMcpRemoveOperation<E = never> = (
 
 export type ExperimentalMcpConnectInput = {
   readonly server: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 export type ExperimentalMcpConnectOutput = void
 export type ExperimentalMcpConnectOperation<E = never> = (
@@ -1858,7 +1841,7 @@ export type ExperimentalMcpConnectOperation<E = never> = (
 
 export type ExperimentalMcpDisconnectInput = {
   readonly server: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 export type ExperimentalMcpDisconnectOutput = void
 export type ExperimentalMcpDisconnectOperation<E = never> = (
@@ -1866,7 +1849,7 @@ export type ExperimentalMcpDisconnectOperation<E = never> = (
 ) => Effect.Effect<ExperimentalMcpDisconnectOutput, E>
 
 export type ExperimentalMcpClientTokenInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly name: string
   readonly "x-opencode-ticket"?: string | undefined
 }
@@ -1946,9 +1929,7 @@ export interface ProjectApi<E = never> {
   readonly update: ProjectUpdateOperation<E>
 }
 
-export type FormListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type FormListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type FormListOutput = { readonly location: Location.PublicRef; readonly data: ReadonlyArray<Form.Info> }
 export type FormListOperation<E = never> = (input?: FormListInput) => Effect.Effect<FormListOutput, E>
 
@@ -1956,9 +1937,7 @@ export interface FormApi<E = never> {
   readonly list: FormListOperation<E>
 }
 
-export type PermissionRequestListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type PermissionRequestListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type PermissionRequestListOutput = {
   readonly location: Location.PublicRef
   readonly data: ReadonlyArray<Permission.Request>
@@ -2037,14 +2016,14 @@ export interface PermissionApi<E = never> {
 }
 
 export type FileListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly path?: string | undefined
 }
 export type FileListOutput = { readonly location: Location.PublicRef; readonly data: ReadonlyArray<FileSystem.Entry> }
 export type FileListOperation<E = never> = (input?: FileListInput) => Effect.Effect<FileListOutput, E>
 
 export type FileFindInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly query: string
   readonly type?: "file" | "directory" | undefined
   readonly limit?: number | undefined
@@ -2064,7 +2043,7 @@ export interface FileApi<E = never> {
 }
 
 export type ExperimentalFileWatchInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly path: string
 }
 export type ExperimentalFileWatchOutput = void
@@ -2073,7 +2052,7 @@ export type ExperimentalFileWatchOperation<E = never> = (
 ) => Effect.Effect<ExperimentalFileWatchOutput, E>
 
 export type ExperimentalFileUnwatchInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly path: string
 }
 export type ExperimentalFileUnwatchOutput = void
@@ -2086,9 +2065,7 @@ export interface ExperimentalFileApi<E = never> {
   readonly unwatch: ExperimentalFileUnwatchOperation<E>
 }
 
-export type CommandListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type CommandListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type CommandListOutput = { readonly location: Location.PublicRef; readonly data: ReadonlyArray<Command.Info> }
 export type CommandListOperation<E = never> = (input?: CommandListInput) => Effect.Effect<CommandListOutput, E>
 
@@ -2096,9 +2073,7 @@ export interface CommandApi<E = never> {
   readonly list: CommandListOperation<E>
 }
 
-export type SkillListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type SkillListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type SkillListOutput = { readonly location: Location.PublicRef; readonly data: ReadonlyArray<Skill.Info> }
 export type SkillListOperation<E = never> = (input?: SkillListInput) => Effect.Effect<SkillListOutput, E>
 
@@ -2109,7 +2084,7 @@ export interface SkillApi<E = never> {
 export type RpcCallInput = {
   readonly rpcID: string
   readonly method: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly input?: unknown | undefined
 }
 export type RpcCallOutput = { readonly output?: unknown }
@@ -2233,14 +2208,12 @@ export interface EventApi<E = never> {
   readonly subscribe: EventSubscribeOperation<E>
 }
 
-export type PtyListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type PtyListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type PtyListOutput = { readonly location: Location.PublicRef; readonly data: ReadonlyArray<Pty.Info> }
 export type PtyListOperation<E = never> = (input?: PtyListInput) => Effect.Effect<PtyListOutput, E>
 
 export type PtyCreateInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly command?: string | undefined
   readonly args?: ReadonlyArray<string> | undefined
   readonly cwd?: string | undefined
@@ -2252,14 +2225,14 @@ export type PtyCreateOperation<E = never> = (input?: PtyCreateInput) => Effect.E
 
 export type PtyGetInput = {
   readonly ptyID: Pty.ID
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 export type PtyGetOutput = { readonly location: Location.PublicRef; readonly data: Pty.Info }
 export type PtyGetOperation<E = never> = (input: PtyGetInput) => Effect.Effect<PtyGetOutput, E>
 
 export type PtyUpdateInput = {
   readonly ptyID: Pty.ID
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly title?: string | undefined
   readonly size?: { readonly rows: number; readonly cols: number } | undefined
 }
@@ -2268,14 +2241,14 @@ export type PtyUpdateOperation<E = never> = (input: PtyUpdateInput) => Effect.Ef
 
 export type PtyRemoveInput = {
   readonly ptyID: Pty.ID
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 export type PtyRemoveOutput = void
 export type PtyRemoveOperation<E = never> = (input: PtyRemoveInput) => Effect.Effect<PtyRemoveOutput, E>
 
 export type PtyConnectTokenInput = {
   readonly ptyID: Pty.ID
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly "x-opencode-ticket"?: string | undefined
 }
 export type PtyConnectTokenOutput = { readonly location: Location.PublicRef; readonly data: PtyTicket.ConnectToken }
@@ -2508,7 +2481,7 @@ export type ExperimentalAutomationDeleteOperation<E = never> = (
 ) => Effect.Effect<ExperimentalAutomationDeleteOutput, E>
 
 export type ExperimentalArtifactsProvidersInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 export type ExperimentalArtifactsProvidersOutput = {
   readonly location: Location.PublicRef
@@ -2519,7 +2492,7 @@ export type ExperimentalArtifactsProvidersOperation<E = never> = (
 ) => Effect.Effect<ExperimentalArtifactsProvidersOutput, E>
 
 export type ExperimentalArtifactsListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly sessionID?: Session.ID | undefined
   readonly provider?: Artifact.ProviderID | undefined
 }
@@ -2532,7 +2505,7 @@ export type ExperimentalArtifactsListOperation<E = never> = (
 ) => Effect.Effect<ExperimentalArtifactsListOutput, E>
 
 export type ExperimentalArtifactsCreateInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly title: string
   readonly files: { readonly [x: string]: string }
   readonly entry?: string | undefined
@@ -2546,7 +2519,7 @@ export type ExperimentalArtifactsCreateOperation<E = never> = (
 
 export type ExperimentalArtifactsGetInput = {
   readonly artifactID: Artifact.ID
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 export type ExperimentalArtifactsGetOutput = { readonly location: Location.PublicRef; readonly data: Artifact.Content }
 export type ExperimentalArtifactsGetOperation<E = never> = (
@@ -2555,7 +2528,7 @@ export type ExperimentalArtifactsGetOperation<E = never> = (
 
 export type ExperimentalArtifactsUpdateInput = {
   readonly artifactID: Artifact.ID
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly title?: string | undefined
   readonly files: { readonly [x: string]: string }
   readonly entry?: string | undefined
@@ -2568,7 +2541,7 @@ export type ExperimentalArtifactsUpdateOperation<E = never> = (
 
 export type ExperimentalArtifactsDeleteInput = {
   readonly artifactID: Artifact.ID
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 export type ExperimentalArtifactsDeleteOutput = void
 export type ExperimentalArtifactsDeleteOperation<E = never> = (
@@ -2756,14 +2729,12 @@ export interface ExperimentalApi<E = never> {
   }
 }
 
-export type ShellListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type ShellListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type ShellListOutput = { readonly location: Location.PublicRef; readonly data: ReadonlyArray<Shell.Info> }
 export type ShellListOperation<E = never> = (input?: ShellListInput) => Effect.Effect<ShellListOutput, E>
 
 export type ShellCreateInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly command: string
   readonly cwd?: string | undefined
   readonly timeout?: number | undefined
@@ -2774,14 +2745,14 @@ export type ShellCreateOperation<E = never> = (input: ShellCreateInput) => Effec
 
 export type ShellGetInput = {
   readonly id: Shell.ID
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 export type ShellGetOutput = { readonly location: Location.PublicRef; readonly data: Shell.Info }
 export type ShellGetOperation<E = never> = (input: ShellGetInput) => Effect.Effect<ShellGetOutput, E>
 
 export type ShellOutputInput = {
   readonly id: Shell.ID
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly cursor?: number | undefined
   readonly limit?: number | undefined
 }
@@ -2798,7 +2769,7 @@ export type ShellOutputOperation<E = never> = (input: ShellOutputInput) => Effec
 
 export type ShellRemoveInput = {
   readonly id: Shell.ID
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 export type ShellRemoveOutput = void
 export type ShellRemoveOperation<E = never> = (input: ShellRemoveInput) => Effect.Effect<ShellRemoveOutput, E>
@@ -2811,9 +2782,7 @@ export interface ShellApi<E = never> {
   readonly remove: ShellRemoveOperation<E>
 }
 
-export type ReferenceListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type ReferenceListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type ReferenceListOutput = {
   readonly location: Location.PublicRef
   readonly data: ReadonlyArray<Reference.Info>
@@ -2860,32 +2829,26 @@ export interface WorktreeApi<E = never> {
 }
 
 export type VcsInitInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly provider?: string | undefined
 }
 export type VcsInitOutput = void
 export type VcsInitOperation<E = never> = (input?: VcsInitInput) => Effect.Effect<VcsInitOutput, E>
 
-export type VcsGetInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type VcsGetInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type VcsGetOutput = { readonly location: Location.PublicRef; readonly data: Vcs.Info }
 export type VcsGetOperation<E = never> = (input?: VcsGetInput) => Effect.Effect<VcsGetOutput, E>
 
-export type VcsBaseInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type VcsBaseInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type VcsBaseOutput = { readonly location: Location.PublicRef; readonly data: Vcs.Base | null }
 export type VcsBaseOperation<E = never> = (input?: VcsBaseInput) => Effect.Effect<VcsBaseOutput, E>
 
-export type VcsStatusInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type VcsStatusInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type VcsStatusOutput = { readonly location: Location.PublicRef; readonly data: ReadonlyArray<Vcs.FileStatus> }
 export type VcsStatusOperation<E = never> = (input?: VcsStatusInput) => Effect.Effect<VcsStatusOutput, E>
 
 export type VcsBranchListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly search?: string | undefined
   readonly limit?: number | undefined
 }
@@ -2893,7 +2856,7 @@ export type VcsBranchListOutput = { readonly location: Location.PublicRef; reado
 export type VcsBranchListOperation<E = never> = (input?: VcsBranchListInput) => Effect.Effect<VcsBranchListOutput, E>
 
 export type VcsDiffInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly mode: Vcs.Mode
   readonly base?: string | undefined
   readonly context?: number | undefined
@@ -2928,9 +2891,7 @@ export type DebugHeapDumpOperation<E = never> = (input?: DebugHeapDumpInput) => 
 export type DebugLocationListOutput = ReadonlyArray<Location.PublicRef>
 export type DebugLocationListOperation<E = never> = () => Effect.Effect<DebugLocationListOutput, E>
 
-export type DebugLocationEvictInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type DebugLocationEvictInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type DebugLocationEvictOutput = void
 export type DebugLocationEvictOperation<E = never> = (
   input?: DebugLocationEvictInput,
@@ -2961,9 +2922,7 @@ export interface ExperimentalMigrationApi<E = never> {
   readonly v1: { readonly status: ExperimentalMigrationV1StatusOperation<E> }
 }
 
-export type WebsearchProvidersInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type WebsearchProvidersInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type WebsearchProvidersOutput = {
   readonly location: Location.PublicRef
   readonly data: ReadonlyArray<WebSearch.Provider>
@@ -2973,7 +2932,7 @@ export type WebsearchProvidersOperation<E = never> = (
 ) => Effect.Effect<WebsearchProvidersOutput, E>
 
 export type WebsearchQueryInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly query: string
   readonly providerID?: WebSearch.ID | undefined
 }
@@ -2986,7 +2945,7 @@ export interface WebsearchApi<E = never> {
 }
 
 export type ExperimentalUsageLimitsInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 export type ExperimentalUsageLimitsOutput = {
   readonly location: Location.PublicRef
@@ -3000,9 +2959,7 @@ export interface ExperimentalUsageApi<E = never> {
   readonly limits: ExperimentalUsageLimitsOperation<E>
 }
 
-export type ConfigGetInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type ConfigGetInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type ConfigGetOutput = ReadonlyArray<Config.Entry>
 export type ConfigGetOperation<E = never> = (input?: ConfigGetInput) => Effect.Effect<ConfigGetOutput, E>
 

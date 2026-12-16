@@ -15,8 +15,6 @@ export type PairingSession = { token: string }
 
 export type AbsolutePath = string
 
-export type WorkspaceID = string
-
 export type ProjectID = string
 
 export type AgentID = string
@@ -162,6 +160,8 @@ export type EventID = string
 
 export type EventSeq = number
 
+export type WorkspaceID = string
+
 export type InstructionKey = string
 
 export type InstructionHash = string
@@ -239,23 +239,10 @@ export type ConnectionStatus = { status: "needs_auth"; message: string; url?: st
 export type IntegrationAttemptID = string
 
 export type IntegrationAttemptStatus =
-  | {
-      status: "pending"
-      time: { created: number | "Infinity" | "-Infinity" | "NaN"; expires: number | "Infinity" | "-Infinity" | "NaN" }
-    }
-  | {
-      status: "complete"
-      time: { created: number | "Infinity" | "-Infinity" | "NaN"; expires: number | "Infinity" | "-Infinity" | "NaN" }
-    }
-  | {
-      status: "failed"
-      message: string
-      time: { created: number | "Infinity" | "-Infinity" | "NaN"; expires: number | "Infinity" | "-Infinity" | "NaN" }
-    }
-  | {
-      status: "expired"
-      time: { created: number | "Infinity" | "-Infinity" | "NaN"; expires: number | "Infinity" | "-Infinity" | "NaN" }
-    }
+  | { status: "pending"; time: { created: number; expires: number } }
+  | { status: "complete"; time: { created: number; expires: number } }
+  | { status: "failed"; message: string; time: { created: number; expires: number } }
+  | { status: "expired"; time: { created: number; expires: number } }
 
 export type IntegrationCommandAttemptStatus =
   | {
@@ -424,6 +411,8 @@ export type ConfigModelReasoning =
 
 export type ConfigShellOption = { path: string; name: string; acceptable: boolean }
 
+export type LocationPublicRef = { directory: AbsolutePath }
+
 export type FileSystemWrite = { path: AbsolutePath }
 
 export type ReferenceLocalSource = { type: "local"; path: AbsolutePath }
@@ -432,13 +421,8 @@ export type WorktreeDirectory = { directory: AbsolutePath; strategy?: string }
 
 export type WorktreeInfo = { directory: AbsolutePath }
 
-export type LocationPublicRef = { directory: AbsolutePath; workspaceID?: WorkspaceID }
-
-export type LocationRef = { directory: AbsolutePath; workspaceID?: WorkspaceID }
-
 export type LocationPublicInfo = {
   directory: AbsolutePath
-  workspaceID?: WorkspaceID
   project: { id: ProjectID; directory: AbsolutePath; canonical: AbsolutePath }
 }
 
@@ -723,6 +707,8 @@ export type InstructionEntrySnapshot = Array<{ key: InstructionEntryKey; value: 
 
 export type EventLogSynced = { type: "log.synced"; aggregateID: string; seq?: EventSeq }
 
+export type LocationRef = { directory: AbsolutePath; workspaceID?: WorkspaceID }
+
 export type SessionMessageAssistantText1 = { type: "text"; text: string; native?: SessionMessageNative1 }
 
 export type SessionMessageAssistantReasoning1 = {
@@ -837,10 +823,16 @@ export type ConnectionCredentialInfo = {
 
 export type ConnectionEnvInfo = { type: "env"; name: string; status?: ConnectionStatus }
 
-export type IntegrationCommandAttempt = {
+export type IntegrationAttempt = {
   attemptID: IntegrationAttemptID
-  time: { created: number | "Infinity" | "-Infinity" | "NaN"; expires: number | "Infinity" | "-Infinity" | "NaN" }
+  url: string
+  instructions: string
+  mode: "auto" | "code"
+  paste?: true
+  time: { created: number; expires: number }
 }
+
+export type IntegrationCommandAttempt = { attemptID: IntegrationAttemptID; time: { created: number; expires: number } }
 
 export type McpServer = {
   name: string
@@ -1081,10 +1073,6 @@ export type ConfigModelCapabilities = {
   reasoning?: ConfigModelReasoning
 }
 
-export type ReferenceSource = ReferenceLocalSource | ReferenceGitSource
-
-export type WorktreeList = Array<WorktreeDirectory>
-
 export type SessionMessageLocationSwitched = {
   id: SessionMessageID
   metadata?: { [x: string]: JsonValue }
@@ -1115,6 +1103,155 @@ export type V2EventServerConnected = {
   data: {}
 }
 
+export type ReferenceSource = ReferenceLocalSource | ReferenceGitSource
+
+export type WorktreeList = Array<WorktreeDirectory>
+
+export type SessionMessageModelSelected = {
+  id: SessionMessageID
+  metadata?: { [x: string]: JsonValue }
+  time: { created: number }
+  type: "model-switched"
+  model: ModelRef
+  previous?: ModelRef
+}
+
+export type SessionMessageCompactionCompleted = {
+  type: "compaction"
+  id: SessionMessageID
+  metadata?: { [x: string]: JsonValue }
+  time: { created: number }
+  status: "completed"
+  reason: "auto" | "manual"
+  model?: ModelRef
+  native?: SessionMessageNative
+  summary: string
+  cost?: MoneyUSD
+  tokens?: TokenUsageInfo
+}
+
+export type SessionStatsModelUsage = { model: ModelRef; steps: number; tokens: TokenUsageInfo; cost: MoneyUSD }
+
+export type ProviderSettings = {
+  timeout?: number | false
+  headerTimeout?: number | false
+  chunkTimeout?: number | false
+  compaction?: ProviderCompaction
+  cache?: ProviderCache
+  transport?: ProviderTransport
+  encoding?: ProviderEncoding
+  tls?: ProviderTls
+} & { [x: string]: any }
+
+export type ModelSettings = { compaction?: ProviderCompaction; cache?: ProviderCache; encoding?: ProviderEncoding } & {
+  [x: string]: any
+}
+
+export type ConfigProviderSettings = {
+  timeout?: number | false
+  headerTimeout?: number | false
+  chunkTimeout?: number | false
+  compaction?: ProviderCompaction
+  cache?: ProviderCache
+  transport?: ProviderTransport
+  encoding?: ProviderEncoding
+  tls?: ProviderTls
+} & { [x: string]: JsonValue | null }
+
+export type ConfigModelSettings = {
+  compaction?: ProviderCompaction
+  cache?: ProviderCache
+  encoding?: ProviderEncoding
+} & { [x: string]: JsonValue | null }
+
+export type ModelVariant = {
+  id: string
+  settings?: ModelVariantSettings
+  headers?: { [x: string]: string }
+  body?: { [x: string]: any }
+}
+
+export type PermissionRuleset = Array<PermissionRule>
+
+export type AutomationActionPrompt = { type: "prompt"; prompt: string; to: AutomationTarget }
+
+export type UsageLimitsBudget = {
+  id: string
+  limit: MoneyUSD
+  spent: MoneyUSD
+  scope: "each" | "combined"
+  per: "set" | "model"
+  coverage: "all" | "models"
+  models: Array<UsageLimitsBudgetModel>
+  vendors: Array<string>
+  inputPriceAtLeast?: MoneyUSDPerMillionTokens
+  picked: boolean
+  shared: boolean
+  resetsAt: number
+}
+
+export type GenerateImageResult = {
+  images: Array<GenerateImageOutput2>
+  cost?: MoneyUSD
+  tokens?: GenerateUsage
+  native?: GenerateNative
+}
+
+export type SessionInboxUserPayload = {
+  text: string
+  files?: Array<PromptFileAttachment>
+  agents?: Array<PromptAgentAttachment>
+  skills?: Array<PromptSkillAttachment>
+  metadata?: { [x: string]: JsonValue }
+}
+
+export type SessionMessageUser = {
+  id: SessionMessageID
+  metadata?: { [x: string]: JsonValue }
+  time: { created: number }
+  text: string
+  files?: Array<PromptFileAttachment>
+  agents?: Array<PromptAgentAttachment>
+  skills?: Array<PromptSkillAttachment>
+  type: "user"
+}
+
+export type SessionInboxUserPayload1 = {
+  text: string
+  files?: Array<PromptFileAttachment>
+  agents?: Array<PromptAgentAttachment>
+  skills?: Array<PromptSkillAttachment>
+  metadata?: { [x: string]: any }
+}
+
+export type SessionMessageToolStateCompleted = {
+  status: "completed"
+  input: { [x: string]: JsonValue }
+  content: [ToolContent, ...Array<ToolContent>]
+  metadata?: { [x: string]: JsonValue }
+}
+
+export type SessionMessageToolStateError = {
+  status: "error"
+  input: { [x: string]: JsonValue }
+  error: SessionStructuredError
+  content?: [ToolContent, ...Array<ToolContent>]
+  metadata?: { [x: string]: JsonValue }
+}
+
+export type FormField =
+  | FormStringField
+  | FormNumberField
+  | FormIntegerField
+  | FormBooleanField
+  | FormMultiselectField
+  | FormExternalField
+
+export type FormState =
+  | { status: "pending" }
+  | { status: "answered"; answer: FormAnswer }
+  | { status: "cancelled"; message?: string }
+
 export type SessionAgentSelected = {
   id: EventID
   created: number
@@ -1123,6 +1260,26 @@ export type SessionAgentSelected = {
   durable: { aggregateID: string; seq: EventSeq; version: 1 }
   location?: LocationRef
   data: { sessionID: SessionID; agent: AgentID; previous?: AgentID }
+}
+
+export type SessionModelSelected = {
+  id: EventID
+  created: number
+  metadata?: { [x: string]: any }
+  type: "session.model.selected"
+  durable: { aggregateID: string; seq: EventSeq; version: 1 }
+  location?: LocationRef
+  data: { sessionID: SessionID; model: ModelRef; previous?: ModelRef }
+}
+
+export type SessionMoved = {
+  id: EventID
+  created: number
+  metadata?: { [x: string]: any }
+  type: "session.moved"
+  durable: { aggregateID: string; seq: EventSeq; version: 1 }
+  location?: LocationRef
+  data: { sessionID: SessionID; location: LocationRef; projectID: ProjectID; subpath?: RelativePath }
 }
 
 export type SessionRenamed = {
@@ -1185,6 +1342,22 @@ export type SessionDeleted = {
   data: { sessionID: SessionID }
 }
 
+export type SessionForked = {
+  id: EventID
+  created: number
+  metadata?: { [x: string]: any }
+  type: "session.forked"
+  durable: { aggregateID: string; seq: EventSeq; version: 2 }
+  location?: LocationRef
+  data: {
+    sessionID: SessionID
+    parentID: SessionID
+    boundary: SessionForkBoundary
+    instructions?: { [x: InstructionKey]: InstructionHash }
+    instructionEntries?: InstructionEntrySnapshot
+  }
+}
+
 export type SessionInboxDelivered = {
   id: EventID
   created: number
@@ -1194,6 +1367,8 @@ export type SessionInboxDelivered = {
   location?: LocationRef
   data: { sessionID: SessionID; inboxID: SessionMessageID }
 }
+
+export type SessionInboxMovePayload1 = { location: LocationRef; projectID: ProjectID; subpath?: RelativePath }
 
 export type SessionInboxCancelled = {
   id: EventID
@@ -1283,6 +1458,47 @@ export type SessionSkillActivated = {
   durable: { aggregateID: string; seq: EventSeq; version: 1 }
   location?: LocationRef
   data: { sessionID: SessionID; id: SkillID; name: SkillName; text: string }
+}
+
+export type SessionShellStarted = {
+  id: EventID
+  created: number
+  metadata?: { [x: string]: any }
+  type: "session.shell.started"
+  durable: { aggregateID: string; seq: EventSeq; version: 1 }
+  location?: LocationRef
+  data: { sessionID: SessionID; shell: ShellInfo }
+}
+
+export type SessionShellEnded = {
+  id: EventID
+  created: number
+  metadata?: { [x: string]: any }
+  type: "session.shell.ended"
+  durable: { aggregateID: string; seq: EventSeq; version: 1 }
+  location?: LocationRef
+  data: {
+    sessionID: SessionID
+    shell: ShellInfo
+    output: { output: string; cursor: number; size: number; truncated: boolean }
+  }
+}
+
+export type SessionStepStarted = {
+  id: EventID
+  created: number
+  metadata?: { [x: string]: any }
+  type: "session.step.started"
+  durable: { aggregateID: string; seq: EventSeq; version: 1 }
+  location?: LocationRef
+  data: {
+    sessionID: SessionID
+    assistantMessageID: SessionMessageID
+    agent: AgentID
+    model: ModelRef
+    snapshot?: SnapshotID
+    started: number
+  }
 }
 
 export type SessionStepFirstToken = {
@@ -1461,6 +1677,24 @@ export type SessionCompactionStarted = {
   data: { sessionID: SessionID; reason: "auto" | "manual"; inputID?: SessionMessageID }
 }
 
+export type SessionCompactionEnded = {
+  id: EventID
+  created: number
+  metadata?: { [x: string]: any }
+  type: "session.compaction.ended"
+  durable: { aggregateID: string; seq: EventSeq; version: 1 }
+  location?: LocationRef
+  data: {
+    sessionID: SessionID
+    reason: "auto" | "manual"
+    model?: ModelRef
+    native?: SessionMessageNative1
+    text: string
+    cost?: MoneyUSD
+    tokens?: TokenUsageInfo
+  }
+}
+
 export type SessionCompactionFailed = {
   id: EventID
   created: number
@@ -1476,6 +1710,16 @@ export type SessionCompactionFailed = {
     cost?: MoneyUSD
     tokens?: TokenUsageInfo
   }
+}
+
+export type SessionRevertStaged = {
+  id: EventID
+  created: number
+  metadata?: { [x: string]: any }
+  type: "session.revert.staged"
+  durable: { aggregateID: string; seq: EventSeq; version: 1 }
+  location?: LocationRef
+  data: { sessionID: SessionID; revert: SessionRevert }
 }
 
 export type SessionRevertCleared = {
@@ -1779,6 +2023,15 @@ export type PersistentPtyRemoved = {
   data: { sessionID: SessionID; ptyID: PtyID }
 }
 
+export type ShellCreated = {
+  id: EventID
+  created: number
+  metadata?: { [x: string]: any }
+  type: "shell.created"
+  location?: LocationRef
+  data: { info: ShellInfo }
+}
+
 export type ShellExited = {
   id: EventID
   created: number
@@ -1974,267 +2227,6 @@ export type ExperimentalMcpEvent = {
   }
 }
 
-export type SessionMoved = {
-  id: EventID
-  created: number
-  metadata?: { [x: string]: any }
-  type: "session.moved"
-  durable: { aggregateID: string; seq: EventSeq; version: 1 }
-  location?: LocationRef
-  data: { sessionID: SessionID; location: LocationRef; projectID: ProjectID; subpath?: RelativePath }
-}
-
-export type SessionInboxMovePayload1 = { location: LocationRef; projectID: ProjectID; subpath?: RelativePath }
-
-export type SessionMessageModelSelected = {
-  id: SessionMessageID
-  metadata?: { [x: string]: JsonValue }
-  time: { created: number }
-  type: "model-switched"
-  model: ModelRef
-  previous?: ModelRef
-}
-
-export type SessionMessageCompactionCompleted = {
-  type: "compaction"
-  id: SessionMessageID
-  metadata?: { [x: string]: JsonValue }
-  time: { created: number }
-  status: "completed"
-  reason: "auto" | "manual"
-  model?: ModelRef
-  native?: SessionMessageNative
-  summary: string
-  cost?: MoneyUSD
-  tokens?: TokenUsageInfo
-}
-
-export type SessionStatsModelUsage = { model: ModelRef; steps: number; tokens: TokenUsageInfo; cost: MoneyUSD }
-
-export type SessionModelSelected = {
-  id: EventID
-  created: number
-  metadata?: { [x: string]: any }
-  type: "session.model.selected"
-  durable: { aggregateID: string; seq: EventSeq; version: 1 }
-  location?: LocationRef
-  data: { sessionID: SessionID; model: ModelRef; previous?: ModelRef }
-}
-
-export type SessionStepStarted = {
-  id: EventID
-  created: number
-  metadata?: { [x: string]: any }
-  type: "session.step.started"
-  durable: { aggregateID: string; seq: EventSeq; version: 1 }
-  location?: LocationRef
-  data: {
-    sessionID: SessionID
-    assistantMessageID: SessionMessageID
-    agent: AgentID
-    model: ModelRef
-    snapshot?: SnapshotID
-    started: number
-  }
-}
-
-export type SessionCompactionEnded = {
-  id: EventID
-  created: number
-  metadata?: { [x: string]: any }
-  type: "session.compaction.ended"
-  durable: { aggregateID: string; seq: EventSeq; version: 1 }
-  location?: LocationRef
-  data: {
-    sessionID: SessionID
-    reason: "auto" | "manual"
-    model?: ModelRef
-    native?: SessionMessageNative1
-    text: string
-    cost?: MoneyUSD
-    tokens?: TokenUsageInfo
-  }
-}
-
-export type ProviderSettings = {
-  timeout?: number | false
-  headerTimeout?: number | false
-  chunkTimeout?: number | false
-  compaction?: ProviderCompaction
-  cache?: ProviderCache
-  transport?: ProviderTransport
-  encoding?: ProviderEncoding
-  tls?: ProviderTls
-} & { [x: string]: any }
-
-export type ModelSettings = { compaction?: ProviderCompaction; cache?: ProviderCache; encoding?: ProviderEncoding } & {
-  [x: string]: any
-}
-
-export type ConfigProviderSettings = {
-  timeout?: number | false
-  headerTimeout?: number | false
-  chunkTimeout?: number | false
-  compaction?: ProviderCompaction
-  cache?: ProviderCache
-  transport?: ProviderTransport
-  encoding?: ProviderEncoding
-  tls?: ProviderTls
-} & { [x: string]: JsonValue | null }
-
-export type ConfigModelSettings = {
-  compaction?: ProviderCompaction
-  cache?: ProviderCache
-  encoding?: ProviderEncoding
-} & { [x: string]: JsonValue | null }
-
-export type ModelVariant = {
-  id: string
-  settings?: ModelVariantSettings
-  headers?: { [x: string]: string }
-  body?: { [x: string]: any }
-}
-
-export type PermissionRuleset = Array<PermissionRule>
-
-export type AutomationActionPrompt = { type: "prompt"; prompt: string; to: AutomationTarget }
-
-export type UsageLimitsBudget = {
-  id: string
-  limit: MoneyUSD
-  spent: MoneyUSD
-  scope: "each" | "combined"
-  per: "set" | "model"
-  coverage: "all" | "models"
-  models: Array<UsageLimitsBudgetModel>
-  vendors: Array<string>
-  inputPriceAtLeast?: MoneyUSDPerMillionTokens
-  picked: boolean
-  shared: boolean
-  resetsAt: number
-}
-
-export type SessionRevertStaged = {
-  id: EventID
-  created: number
-  metadata?: { [x: string]: any }
-  type: "session.revert.staged"
-  durable: { aggregateID: string; seq: EventSeq; version: 1 }
-  location?: LocationRef
-  data: { sessionID: SessionID; revert: SessionRevert }
-}
-
-export type GenerateImageResult = {
-  images: Array<GenerateImageOutput2>
-  cost?: MoneyUSD
-  tokens?: GenerateUsage
-  native?: GenerateNative
-}
-
-export type SessionInboxUserPayload = {
-  text: string
-  files?: Array<PromptFileAttachment>
-  agents?: Array<PromptAgentAttachment>
-  skills?: Array<PromptSkillAttachment>
-  metadata?: { [x: string]: JsonValue }
-}
-
-export type SessionMessageUser = {
-  id: SessionMessageID
-  metadata?: { [x: string]: JsonValue }
-  time: { created: number }
-  text: string
-  files?: Array<PromptFileAttachment>
-  agents?: Array<PromptAgentAttachment>
-  skills?: Array<PromptSkillAttachment>
-  type: "user"
-}
-
-export type SessionInboxUserPayload1 = {
-  text: string
-  files?: Array<PromptFileAttachment>
-  agents?: Array<PromptAgentAttachment>
-  skills?: Array<PromptSkillAttachment>
-  metadata?: { [x: string]: any }
-}
-
-export type SessionShellStarted = {
-  id: EventID
-  created: number
-  metadata?: { [x: string]: any }
-  type: "session.shell.started"
-  durable: { aggregateID: string; seq: EventSeq; version: 1 }
-  location?: LocationRef
-  data: { sessionID: SessionID; shell: ShellInfo }
-}
-
-export type SessionShellEnded = {
-  id: EventID
-  created: number
-  metadata?: { [x: string]: any }
-  type: "session.shell.ended"
-  durable: { aggregateID: string; seq: EventSeq; version: 1 }
-  location?: LocationRef
-  data: {
-    sessionID: SessionID
-    shell: ShellInfo
-    output: { output: string; cursor: number; size: number; truncated: boolean }
-  }
-}
-
-export type ShellCreated = {
-  id: EventID
-  created: number
-  metadata?: { [x: string]: any }
-  type: "shell.created"
-  location?: LocationRef
-  data: { info: ShellInfo }
-}
-
-export type SessionMessageToolStateCompleted = {
-  status: "completed"
-  input: { [x: string]: JsonValue }
-  content: [ToolContent, ...Array<ToolContent>]
-  metadata?: { [x: string]: JsonValue }
-}
-
-export type SessionMessageToolStateError = {
-  status: "error"
-  input: { [x: string]: JsonValue }
-  error: SessionStructuredError
-  content?: [ToolContent, ...Array<ToolContent>]
-  metadata?: { [x: string]: JsonValue }
-}
-
-export type FormField =
-  | FormStringField
-  | FormNumberField
-  | FormIntegerField
-  | FormBooleanField
-  | FormMultiselectField
-  | FormExternalField
-
-export type FormState =
-  | { status: "pending" }
-  | { status: "answered"; answer: FormAnswer }
-  | { status: "cancelled"; message?: string }
-
-export type SessionForked = {
-  id: EventID
-  created: number
-  metadata?: { [x: string]: any }
-  type: "session.forked"
-  durable: { aggregateID: string; seq: EventSeq; version: 2 }
-  location?: LocationRef
-  data: {
-    sessionID: SessionID
-    parentID: SessionID
-    boundary: SessionForkBoundary
-    instructions?: { [x: InstructionKey]: InstructionHash }
-    instructionEntries?: InstructionEntrySnapshot
-  }
-}
-
 export type SessionToolSuccess = {
   id: EventID
   created: number
@@ -2386,14 +2378,6 @@ export type PushDevice = {
   time: { created: number; updated: number }
 }
 
-export type ReferenceInfo = {
-  name: string
-  path: AbsolutePath
-  description?: string
-  hidden?: boolean
-  source: ReferenceSource
-}
-
 export type SessionInboxMove = {
   id: SessionMessageID
   sessionID: SessionID
@@ -2401,6 +2385,14 @@ export type SessionInboxMove = {
   type: "move"
   delivery: SessionInboxDelivery
   payload: SessionInboxMovePayload
+}
+
+export type ReferenceInfo = {
+  name: string
+  path: AbsolutePath
+  description?: string
+  hidden?: boolean
+  source: ReferenceSource
 }
 
 export type SessionMessageCompaction =
@@ -2762,12 +2754,6 @@ export type SessionInboxUser = {
   delivery: SessionInboxDelivery
 }
 
-export type SessionInboxItem =
-  | { type: "user"; payload: SessionInboxUserPayload1; delivery: SessionInboxDelivery }
-  | { type: "synthetic"; payload: SessionInboxSyntheticPayload1; delivery: SessionInboxDelivery }
-  | { type: "compaction"; payload: SessionInboxCompactionPayload; delivery: SessionInboxDelivery }
-  | { type: "move"; payload: SessionInboxMovePayload1; delivery: SessionInboxDelivery }
-
 export type SessionMessageAssistantTool = {
   type: "tool"
   id: string
@@ -2783,6 +2769,12 @@ export type SessionMessageAssistantTool = {
 }
 
 export type FormFields = [FormField, ...Array<FormField>]
+
+export type SessionInboxItem =
+  | { type: "user"; payload: SessionInboxUserPayload1; delivery: SessionInboxDelivery }
+  | { type: "synthetic"; payload: SessionInboxSyntheticPayload1; delivery: SessionInboxDelivery }
+  | { type: "compaction"; payload: SessionInboxCompactionPayload; delivery: SessionInboxDelivery }
+  | { type: "move"; payload: SessionInboxMovePayload1; delivery: SessionInboxDelivery }
 
 export type SessionMessageAssistantTool1 = {
   type: "tool"
@@ -2870,16 +2862,6 @@ export type AutomationInfo = {
 
 export type SessionInboxInfo = SessionInboxUser | SessionInboxSynthetic | SessionInboxCompaction | SessionInboxMove
 
-export type SessionInboxEnqueued = {
-  id: EventID
-  created: number
-  metadata?: { [x: string]: any }
-  type: "session.inbox.enqueued"
-  durable: { aggregateID: string; seq: EventSeq; version: 1 }
-  location?: LocationRef
-  data: { sessionID: SessionID; inboxID: SessionMessageID; item: SessionInboxItem }
-}
-
 export type SessionMessageAssistant = {
   id: SessionMessageID
   metadata?: { [x: string]: JsonValue }
@@ -2914,6 +2896,16 @@ export type IntegrationOAuthMethod = { id: IntegrationMethodID; type: "oauth"; l
 export type IntegrationKeyMethod = { type: "key"; label?: string; form?: FormFields }
 
 export type IntegrationExternalMethod = { id: IntegrationMethodID; type: "external"; label: string; form?: FormFields }
+
+export type SessionInboxEnqueued = {
+  id: EventID
+  created: number
+  metadata?: { [x: string]: any }
+  type: "session.inbox.enqueued"
+  durable: { aggregateID: string; seq: EventSeq; version: 1 }
+  location?: LocationRef
+  data: { sessionID: SessionID; inboxID: SessionMessageID; item: SessionInboxItem }
+}
 
 export type SessionMessageAssistantContentEncoded =
   | SessionMessageAssistantText1
@@ -3151,7 +3143,7 @@ export const isUnauthorizedError = (value: unknown): value is UnauthorizedError 
 
 export type LocationNotFoundError = {
   readonly _tag: "LocationNotFoundError"
-  readonly location: { readonly directory: string; readonly workspaceID?: string }
+  readonly location: { readonly directory: string }
   readonly message: string
 }
 export const isLocationNotFoundError = (value: unknown): value is LocationNotFoundError =>
@@ -3496,49 +3488,43 @@ export type ServerConnectInput = { readonly code: string }
 
 export type ServerConnectOutput = PairingSession
 
-export type LocationGetInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type LocationGetInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 
 export type LocationGetOutput = LocationPublicInfo
 
 export type LocationReloadOutput = void
 
-export type AgentListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type AgentListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 
 export type AgentListOutput = { location: LocationPublicRef; data: Array<AgentInfo> }
 
 export type AgentGetInput = {
   readonly agentID: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 
 export type AgentGetOutput = { location: LocationPublicRef; data: AgentInfo }
 
-export type PluginListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type PluginListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 
 export type PluginListOutput = { location: LocationPublicRef; data: Array<PluginInfo> }
 
 export type PluginGuiInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly id: string
 }
 
 export type PluginGuiOutput = { location: LocationPublicRef; data: PluginGuiBundle }
 
 export type PluginCheckInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly target?: string | undefined
 }
 
 export type PluginCheckOutput = { location: LocationPublicRef; data: Array<PluginInfo> }
 
 export type PluginUpdateInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly targets: ReadonlyArray<string>
 }
 
@@ -3564,7 +3550,7 @@ export type SessionCreateInput = {
   readonly title?: string | null | undefined
   readonly agent?: string | null | undefined
   readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string } | null | undefined
-  readonly location?: { readonly directory: string; readonly workspaceID?: string } | null | undefined
+  readonly location?: { readonly directory: string } | null | undefined
   readonly metadata?: { readonly [x: string]: JsonValue } | null | undefined
   readonly permissions?:
     | ReadonlyArray<{ readonly action: string; readonly resource: string; readonly effect: "allow" | "deny" | "ask" }>
@@ -3614,8 +3600,7 @@ export type SessionUpdateOutput = void
 export type SessionMoveInput = {
   readonly sessionID: string
   readonly directory: string
-  readonly workspaceID?: string | undefined
-  readonly delivery?: ("steer" | "queue") | null | undefined
+  readonly delivery?: ("steer" | "queue") | undefined
 }
 
 export type SessionMoveOutput = void
@@ -4081,10 +4066,10 @@ export type ExperimentalSessionImportInput = {
         readonly more?: true
       }>
     }
-    readonly location: { readonly directory: string; readonly workspaceID?: string }
+    readonly location: { readonly directory: string }
   }
   readonly messages: ReadonlyArray<JsonValue>
-  readonly location?: { readonly directory: string; readonly workspaceID?: string } | null | undefined
+  readonly location?: { readonly directory: string } | null | undefined
 }
 
 export type ExperimentalSessionImportOutput = { data: SessionInfo }["data"]
@@ -4152,15 +4137,13 @@ export type MessageListInput = {
 export type MessageListOutput = SessionMessagesResponse
 
 export type ModelListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly types?: ReadonlyArray<"chat" | "decision" | "image" | "video" | (string & {})> | undefined
 }
 
 export type ModelListOutput = { location: LocationPublicRef; data: Array<ModelInfo> }
 
-export type ModelDefaultInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type ModelDefaultInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 
 export type ModelDefaultOutput = { location: LocationPublicRef; data: ModelInfo | null }
 
@@ -4245,35 +4228,31 @@ export type ExperimentalVoiceSessionInput = {
 
 export type ExperimentalVoiceSessionOutput = VoiceSessionResponse["data"]
 
-export type ProviderListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type ProviderListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 
 export type ProviderListOutput = { location: LocationPublicRef; data: Array<ProviderInfo> }
 
 export type ProviderGetInput = {
   readonly providerID: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 
 export type ProviderGetOutput = { location: LocationPublicRef; data: ProviderInfo }
 
-export type IntegrationListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type IntegrationListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 
 export type IntegrationListOutput = { location: LocationPublicRef; data: Array<IntegrationInfo> }
 
 export type IntegrationGetInput = {
   readonly integrationID: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 
 export type IntegrationGetOutput = { location: LocationPublicRef; data: IntegrationInfo }
 
 export type IntegrationConnectKeyInput = {
   readonly integrationID: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly key: string
   readonly answer?: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> } | undefined
   readonly label?: string | undefined
@@ -4283,7 +4262,7 @@ export type IntegrationConnectKeyOutput = void
 
 export type IntegrationConnectExternalInput = {
   readonly integrationID: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly methodID: string
   readonly answer?: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> } | undefined
   readonly label?: string | undefined
@@ -4293,28 +4272,18 @@ export type IntegrationConnectExternalOutput = void
 
 export type IntegrationOauthConnectInput = {
   readonly integrationID: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly methodID: string
   readonly answer?: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> } | undefined
   readonly label?: string | undefined
 }
 
-export type IntegrationOauthConnectOutput = {
-  location: LocationPublicRef
-  data: {
-    attemptID: IntegrationAttemptID
-    url: string
-    instructions: string
-    mode: "auto" | "code"
-    paste?: true
-    time: { created: number | "Infinity" | "-Infinity" | "NaN"; expires: number | "Infinity" | "-Infinity" | "NaN" }
-  }
-}
+export type IntegrationOauthConnectOutput = { location: LocationPublicRef; data: IntegrationAttempt }
 
 export type IntegrationOauthStatusInput = {
   readonly integrationID: string
   readonly attemptID: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 
 export type IntegrationOauthStatusOutput = { location: LocationPublicRef; data: IntegrationAttemptStatus }
@@ -4322,7 +4291,7 @@ export type IntegrationOauthStatusOutput = { location: LocationPublicRef; data: 
 export type IntegrationOauthCompleteInput = {
   readonly integrationID: string
   readonly attemptID: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly code?: string | undefined
 }
 
@@ -4331,14 +4300,14 @@ export type IntegrationOauthCompleteOutput = void
 export type IntegrationOauthCancelInput = {
   readonly integrationID: string
   readonly attemptID: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 
 export type IntegrationOauthCancelOutput = void
 
 export type IntegrationCommandConnectInput = {
   readonly integrationID: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly methodID: string
   readonly label?: string | undefined
 }
@@ -4348,7 +4317,7 @@ export type IntegrationCommandConnectOutput = { location: LocationPublicRef; dat
 export type IntegrationCommandStatusInput = {
   readonly integrationID: string
   readonly attemptID: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 
 export type IntegrationCommandStatusOutput = { location: LocationPublicRef; data: IntegrationCommandAttemptStatus }
@@ -4356,33 +4325,29 @@ export type IntegrationCommandStatusOutput = { location: LocationPublicRef; data
 export type IntegrationCommandCancelInput = {
   readonly integrationID: string
   readonly attemptID: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 
 export type IntegrationCommandCancelOutput = void
 
 export type ExperimentalIntegrationWellknownAddInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly url: string
 }
 
 export type ExperimentalIntegrationWellknownAddOutput = void
 
-export type McpListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type McpListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 
 export type McpListOutput = { location: LocationPublicRef; data: Array<McpServer> }
 
-export type McpResourceCatalogInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type McpResourceCatalogInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 
 export type McpResourceCatalogOutput = { location: LocationPublicRef; data: McpResourceCatalog }
 
 export type ExperimentalMcpAddInput = {
   readonly server: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly config:
     | {
         readonly type: "local"
@@ -4421,27 +4386,27 @@ export type ExperimentalMcpAddOutput = void
 
 export type ExperimentalMcpRemoveInput = {
   readonly server: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 
 export type ExperimentalMcpRemoveOutput = void
 
 export type ExperimentalMcpConnectInput = {
   readonly server: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 
 export type ExperimentalMcpConnectOutput = void
 
 export type ExperimentalMcpDisconnectInput = {
   readonly server: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 
 export type ExperimentalMcpDisconnectOutput = void
 
 export type ExperimentalMcpClientTokenInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly name: string
   readonly "x-opencode-ticket"?: string | undefined
 }
@@ -4496,15 +4461,11 @@ export type ProjectUpdateInput = {
 
 export type ProjectUpdateOutput = Project
 
-export type FormListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type FormListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 
 export type FormListOutput = { location: LocationPublicRef; data: Array<FormInfo> }
 
-export type PermissionRequestListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type PermissionRequestListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 
 export type PermissionRequestListOutput = { location: LocationPublicRef; data: Array<PermissionRequest> }
 
@@ -4555,21 +4516,21 @@ export type PermissionReplyInput = {
 export type PermissionReplyOutput = void
 
 export type FileReadInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly path: string
 }
 
 export type FileReadOutput = globalThis.Uint8Array
 
 export type FileListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly path?: string | undefined
 }
 
 export type FileListOutput = { location: LocationPublicRef; data: Array<FileSystemEntry> }
 
 export type FileFindInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly query: string
   readonly type?: "file" | "directory" | undefined
   readonly limit?: number | undefined
@@ -4578,7 +4539,7 @@ export type FileFindInput = {
 export type FileFindOutput = { location: LocationPublicRef; data: Array<FileSystemEntry> }
 
 export type ExperimentalFileWriteInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly path: string
   readonly payload: globalThis.Uint8Array | globalThis.Blob
 }
@@ -4586,34 +4547,30 @@ export type ExperimentalFileWriteInput = {
 export type ExperimentalFileWriteOutput = { location: LocationPublicRef; data: FileSystemWrite }
 
 export type ExperimentalFileWatchInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly path: string
 }
 
 export type ExperimentalFileWatchOutput = void
 
 export type ExperimentalFileUnwatchInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly path: string
 }
 
 export type ExperimentalFileUnwatchOutput = void
 
-export type CommandListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type CommandListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 
 export type CommandListOutput = { location: LocationPublicRef; data: Array<CommandInfo> }
 
-export type SkillListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type SkillListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 
 export type SkillListOutput = { location: LocationPublicRef; data: Array<SkillInfo> }
 
 export type ExperimentalSkillFileInput = {
   readonly skillID: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly path: string
 }
 
@@ -4622,7 +4579,7 @@ export type ExperimentalSkillFileOutput = globalThis.Uint8Array
 export type RpcCallInput = {
   readonly rpcID: string
   readonly method: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly input?: JsonValue | undefined
 }
 
@@ -4738,14 +4695,12 @@ export type EventSubscribeInput = {
 
 export type EventSubscribeOutput = V2Event
 
-export type PtyListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type PtyListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 
 export type PtyListOutput = { location: LocationPublicRef; data: Array<Pty> }
 
 export type PtyCreateInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly command?: string | undefined
   readonly args?: ReadonlyArray<string> | undefined
   readonly cwd?: string | undefined
@@ -4757,14 +4712,14 @@ export type PtyCreateOutput = { location: LocationPublicRef; data: Pty }
 
 export type PtyGetInput = {
   readonly ptyID: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 
 export type PtyGetOutput = { location: LocationPublicRef; data: Pty }
 
 export type PtyUpdateInput = {
   readonly ptyID: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly title?: string | undefined
   readonly size?: { readonly rows: number; readonly cols: number } | undefined
 }
@@ -4773,14 +4728,14 @@ export type PtyUpdateOutput = { location: LocationPublicRef; data: Pty }
 
 export type PtyRemoveInput = {
   readonly ptyID: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 
 export type PtyRemoveOutput = void
 
 export type PtyConnectTokenInput = {
   readonly ptyID: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly "x-opencode-ticket"?: string | undefined
 }
 
@@ -4899,13 +4854,13 @@ export type ExperimentalAutomationDeleteInput = { readonly automationID: string 
 export type ExperimentalAutomationDeleteOutput = void
 
 export type ExperimentalArtifactsProvidersInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 
 export type ExperimentalArtifactsProvidersOutput = { location: LocationPublicRef; data: Array<ArtifactProvider> }
 
 export type ExperimentalArtifactsListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly sessionID?: string | undefined
   readonly provider?: string | undefined
 }
@@ -4913,7 +4868,7 @@ export type ExperimentalArtifactsListInput = {
 export type ExperimentalArtifactsListOutput = { location: LocationPublicRef; data: Array<ArtifactInfo> }
 
 export type ExperimentalArtifactsCreateInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly title: string
   readonly files: { readonly [x: string]: string }
   readonly entry?: string | undefined
@@ -4925,14 +4880,14 @@ export type ExperimentalArtifactsCreateOutput = { location: LocationPublicRef; d
 
 export type ExperimentalArtifactsGetInput = {
   readonly artifactID: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 
 export type ExperimentalArtifactsGetOutput = { location: LocationPublicRef; data: ArtifactContent }
 
 export type ExperimentalArtifactsUpdateInput = {
   readonly artifactID: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly title?: string | undefined
   readonly files: { readonly [x: string]: string }
   readonly entry?: string | undefined
@@ -4943,14 +4898,14 @@ export type ExperimentalArtifactsUpdateOutput = { location: LocationPublicRef; d
 
 export type ExperimentalArtifactsDeleteInput = {
   readonly artifactID: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 
 export type ExperimentalArtifactsDeleteOutput = void
 
 export type ExperimentalArtifactsViewInput = {
   readonly artifactID: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly path: string
 }
 
@@ -5038,14 +4993,12 @@ export type ExperimentalPushSettingsSetInput = { readonly paused: boolean; reado
 
 export type ExperimentalPushSettingsSetOutput = { data: PushSettings }["data"]
 
-export type ShellListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type ShellListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 
 export type ShellListOutput = { location: LocationPublicRef; data: Array<ShellInfo1> }
 
 export type ShellCreateInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly command: string
   readonly cwd?: string | undefined
   readonly timeout?: number | undefined
@@ -5056,14 +5009,14 @@ export type ShellCreateOutput = { location: LocationPublicRef; data: ShellInfo1 
 
 export type ShellGetInput = {
   readonly id: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 
 export type ShellGetOutput = { location: LocationPublicRef; data: ShellInfo1 }
 
 export type ShellOutputInput = {
   readonly id: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly cursor?: number | undefined
   readonly limit?: number | undefined
 }
@@ -5075,14 +5028,12 @@ export type ShellOutputOutput = {
 
 export type ShellRemoveInput = {
   readonly id: string
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 
 export type ShellRemoveOutput = void
 
-export type ReferenceListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type ReferenceListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 
 export type ReferenceListOutput = { location: LocationPublicRef; data: Array<ReferenceInfo> }
 
@@ -5109,32 +5060,26 @@ export type WorktreeRefreshInput = { readonly projectID: string }
 export type WorktreeRefreshOutput = void
 
 export type VcsInitInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly provider?: string | undefined
 }
 
 export type VcsInitOutput = void
 
-export type VcsGetInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type VcsGetInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 
 export type VcsGetOutput = { location: LocationPublicRef; data: VcsInfo }
 
-export type VcsBaseInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type VcsBaseInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 
 export type VcsBaseOutput = { location: LocationPublicRef; data: VcsBase | null }
 
-export type VcsStatusInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type VcsStatusInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 
 export type VcsStatusOutput = { location: LocationPublicRef; data: Array<VcsFileStatus> }
 
 export type VcsBranchListInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly search?: string | undefined
   readonly limit?: number | undefined
 }
@@ -5142,7 +5087,7 @@ export type VcsBranchListInput = {
 export type VcsBranchListOutput = { location: LocationPublicRef; data: VcsBranchList }
 
 export type VcsDiffInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly mode: "working" | "branch" | "committed"
   readonly base?: string | undefined
   readonly context?: number | undefined
@@ -5161,9 +5106,7 @@ export type DebugHeapDumpOutput = {
 
 export type DebugLocationListOutput = Array<LocationPublicRef>
 
-export type DebugLocationEvictInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type DebugLocationEvictInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 
 export type DebugLocationEvictOutput = void
 
@@ -5172,14 +5115,12 @@ export type ExperimentalMigrationV1StatusOutput =
   | { status: "running"; progress: { label: string; numerator?: number | undefined; denominator?: number | undefined } }
   | { status: "error"; error: string }
 
-export type WebsearchProvidersInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type WebsearchProvidersInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 
 export type WebsearchProvidersOutput = { location: LocationPublicRef; data: Array<WebSearchProvider> }
 
 export type WebsearchQueryInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
   readonly query: string
   readonly providerID?: string | undefined
 }
@@ -5190,14 +5131,12 @@ export type WebsearchQueryOutput = {
 }
 
 export type ExperimentalUsageLimitsInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
+  readonly location?: { readonly directory?: string | undefined } | undefined
 }
 
 export type ExperimentalUsageLimitsOutput = { location: LocationPublicRef; data: UsageLimitsInfo | null }
 
-export type ConfigGetInput = {
-  readonly location?: { readonly directory?: string | undefined; readonly workspaceID?: string | undefined } | undefined
-}
+export type ConfigGetInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 
 export type ConfigGetOutput = Array<ConfigEntry>
 
