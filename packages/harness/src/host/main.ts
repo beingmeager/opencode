@@ -12,6 +12,7 @@ import { sourceAssets } from "./assets"
 import { Adapter } from "../adapter"
 import { Claude } from "../claude"
 import { Runner } from "../runner"
+import { Runners } from "./runners"
 import { HarnessExe } from "./harness-exe"
 import { start } from "./process"
 import { handler } from "./web-ui"
@@ -35,12 +36,12 @@ const program = Effect.scoped(
         database: { path: path.resolve(global.data, "opencode.db") },
       },
       { onListen: () => Effect.succeed(Effect.void) },
-      (app) => HarnessExe.transform(transform(app)),
+      (app) => HarnessExe.transform(process.env.OPENCODE_HOST_RUNNER ? Runners.transform({ client: Runner.hostClient(process.env), password })(transform(app)) : transform(app)),
       undefined,
       [
         SessionRunnerLLM.node.replace(Adapter.node),
         ...Runner.overrides(process.env),
-        ...(process.env.OPENCODE_HOST_WORKSPACES ? [InstancePlugins.node.replace(InstancePlugins.bound([Claude.plugin]))] : []),
+        ...(process.env.OPENCODE_HOST_RUNNER ? [InstancePlugins.node.replace(InstancePlugins.bound([Claude.plugin]))] : []),
       ],
     )
     console.log(`server listening on ${JSON.stringify(server.address)}`)

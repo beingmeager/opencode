@@ -335,14 +335,14 @@ const layer = Layer.effect(
           )
       })
 
-    const start = (sessionID: string, directory: string) =>
+    const start = (sessionID: string, directory: string, workspaceID: string | undefined) =>
       Effect.gen(function* () {
         const scope = yield* Scope.fork(layerScope, "sequential")
         const env = {
           [KEYS_ENV]: JSON.stringify(yield* keys.resolve),
           [DIRECTORY_ENV]: directory,
         }
-        const runner = Runner.forDirectory(process.env, directory, HarnessExe.sha256)
+        const runner = Runner.forDirectory(process.env, directory, workspaceID, HarnessExe.sha256)
         if (runner) {
           const documents = (yield* config.entries()).flatMap((entry) => (entry.type === "document" ? [entry.info] : []))
           Object.assign(env, { OPENCODE_HARNESS_CONFIG: Runner.harnessConfig(documents) })
@@ -412,7 +412,7 @@ const layer = Layer.effect(
         const session = yield* store.get(input.sessionID)
         if (session?.model?.providerID === "claude") return yield* claude.drain(input)
         const existing = harnesses.get(input.sessionID)
-        const live = existing ?? (yield* start(input.sessionID, session?.location.directory ?? process.cwd()))
+        const live = existing ?? (yield* start(input.sessionID, session?.location.directory ?? process.cwd(), session?.location.workspaceID))
         harnesses.set(input.sessionID, live)
         const done = yield* Deferred.make<HarnessApi.Message & { type: "drained" }, SessionRunner.RunError>()
         live.drained = done

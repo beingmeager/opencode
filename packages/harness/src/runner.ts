@@ -44,23 +44,47 @@ export interface Client {
   }) => Effect.Effect<Handle, never, Scope.Scope>
 }
 
+export interface RunnerInfo {
+  readonly provider: string
+  readonly root: string
+  readonly roots: readonly string[]
+}
+
+export interface Link extends Client {
+  readonly runners: () => readonly RunnerInfo[]
+  readonly subscribe: (listener: () => void) => () => void
+  readonly mkdir: (provider: string, path: string) => Effect.Effect<void, string>
+}
+
 /** Connects to the router client API; reconnects after a close, failing the execs the close orphaned. */
 export const connect = (input: { readonly url: string; readonly key: string }) =>
   Effect.acquireRelease(
-    Effect.sync((): Client & { readonly close: () => void } => {
+    Effect.sync((): Link & { readonly close: () => void } => {
       const handlers = new Map<string, (frame: Frame) => void>()
       const pending: string[] = []
+      const listeners = new Set<() => void>()
+      let latest: readonly RunnerInfo[] = []
       let socket: WebSocket
       let closed = false
       const open = () => {
         socket = new WebSocket(input.url, { headers: { Authorization: `Bearer ${input.key}` } })
-        socket.onopen = () => pending.splice(0).forEach((text) => socket.send(text))
+        socket.onopen = () => {
+          pending.splice(0).forEach((text) => socket.send(text))
+          socket.send(JSON.stringify({ type: "runners" }))
+        }
         socket.onmessage = (event) => {
           const frame = JSON.parse(String(event.data)) as Frame
+          if (frame.type === "runners") {
+            latest = frame.runners
+            listeners.forEach((listener) => listener())
+            return
+          }
           handlers.get(frame.id)?.(frame)
         }
         socket.onclose = () => {
           handlers.forEach((handler) => handler({ type: "exited", code: null, signal: "disconnected" }))
+          latest = []
+          listeners.forEach((listener) => listener())
           if (!closed) setTimeout(open, 1000)
         }
       }
@@ -75,6 +99,24 @@ export const connect = (input: { readonly url: string; readonly key: string }) =
           closed = true
           socket.close()
         },
+        runners: () => latest,
+        subscribe: (listener) => {
+          listeners.add(listener)
+          return () => void listeners.delete(listener)
+        },
+        mkdir: (provider, target) =>
+          Effect.suspend(() => {
+            const id = crypto.randomUUID()
+            const done = Deferred.makeUnsafe<void, string>()
+            handlers.set(id, (f) =>
+              Deferred.doneUnsafe(
+                done,
+                f.type === "explored" && f.error === undefined ? Effect.void : Effect.fail(String(f.error ?? "unreachable")),
+              ),
+            )
+            send({ type: "mkdir", id, provider, path: target })
+            return Deferred.await(done).pipe(Effect.ensuring(Effect.sync(() => void handlers.delete(id))))
+          }),
         exec: (frame) =>
           Effect.acquireRelease(
             Effect.sync((): Handle => {
@@ -148,7 +190,7 @@ export const driver = (client: Client) =>
                 : o.stdin
             const handle = yield* client.exec({
               provider,
-              workspace: workspaceOf(root, cwd),
+              workspace: cwd,
               program: command.command,
               args: command.args.map(reveal),
               cwd,
@@ -283,7 +325,7 @@ export const spawn = (
     Effect.gen(function* () {
       const handle = yield* client.exec({
         provider: input.provider,
-        workspace: workspaceOf(input.root, options.directory),
+        workspace: options.directory,
         program: "harness",
         args: [],
         cwd: options.directory,
@@ -333,7 +375,7 @@ export const claudeProcess = (
     client
       .exec({
         provider: input.provider,
-        workspace: workspaceOf(input.root, options.cwd),
+        workspace: options.cwd,
         program: "claude",
         args: options.args,
         cwd: options.cwd,
@@ -411,17 +453,19 @@ export const harnessConfig = (documents: readonly object[]): string => {
   return JSON.stringify(documents.reduce<unknown>(layer, {}))
 }
 
+/** The workspace ID derived from a runner's provider and root. */
+export const workspaceIDOf = (provider: string, root: string) =>
+  Workspace.ID.make(`wrk_runner_${createHash("sha256").update(`${provider}\0${root}`).digest("hex").slice(0, 24)}`)
+
 /** The runner workspaces `OPENCODE_HOST_WORKSPACES` configures, each under an ID derived from provider and root. */
 export const entries = (env: Record<string, string | undefined>): Entry[] =>
   (JSON.parse(env.OPENCODE_HOST_WORKSPACES ?? "[]") as { prefix: string; provider: string; root: string }[]).map((entry) => ({
     ...entry,
-    workspaceID: Workspace.ID.make(
-      `wrk_runner_${createHash("sha256").update(`${entry.provider}\0${entry.root}`).digest("hex").slice(0, 24)}`,
-    ),
+    workspaceID: workspaceIDOf(entry.provider, entry.root),
   }))
 
-let shared: Client | undefined
-const hostClient = (env: Record<string, string | undefined>): Client =>
+let shared: (Link & { readonly close: () => void }) | undefined
+export const hostClient = (env: Record<string, string | undefined>) =>
   (shared ??= Effect.runSync(
     Scope.make().pipe(
       Effect.flatMap((scope) =>
@@ -433,20 +477,49 @@ const hostClient = (env: Record<string, string | undefined>): Client =>
     ),
   ))
 
-const entryOf = (env: Record<string, string | undefined>, directory: string) =>
-  entries(env).find((candidate) => directory.toLowerCase().startsWith(candidate.prefix.toLowerCase()))
+interface Target {
+  readonly provider: string
+  readonly root: string
+}
 
-/** The harness spawn for the runner workspace whose prefix holds `directory`, or undefined when none does. */
-export const forDirectory = (env: Record<string, string | undefined>, directory: string, sha256: string | undefined) => {
-  const entry = entryOf(env, directory)
+const targetOf = (env: Record<string, string | undefined>, workspaceID: string | undefined): Target | undefined => {
+  if (!workspaceID) return undefined
+  const listed = entries(env).find((entry) => entry.workspaceID === workspaceID)
+  if (listed) return listed
+  if (!env.OPENCODE_HOST_RUNNER) return undefined
+  return hostClient(env)
+    .runners()
+    .find((runner) => workspaceIDOf(runner.provider, runner.root) === workspaceID)
+}
+
+const entryOf = (env: Record<string, string | undefined>, directory: string, workspaceID: string | undefined) =>
+  targetOf(env, workspaceID) ?? entries(env).find((candidate) => directory.toLowerCase().startsWith(candidate.prefix.toLowerCase()))
+
+const authTarget = (env: Record<string, string | undefined>): Target | undefined =>
+  entries(env)[0] ?? (env.OPENCODE_HOST_RUNNER ? hostClient(env).runners()[0] : undefined)
+
+/** The workspace ID of the runner `claude` signs in on: the first configured entry, else the first connected runner. */
+export const authWorkspaceID = (env: Record<string, string | undefined>) => {
+  const target = authTarget(env)
+  return target && workspaceIDOf(target.provider, target.root)
+}
+
+/** The harness spawn for the runner of `workspaceID`, or whose prefix holds `directory`; undefined when neither does. */
+export const forDirectory = (
+  env: Record<string, string | undefined>,
+  directory: string,
+  workspaceID: string | undefined,
+  sha256: string | undefined,
+) => {
+  const entry = entryOf(env, directory, workspaceID)
   if (!entry) return undefined
   if (!sha256) throw new Error("no harness image to run on the runner")
   return spawn(hostClient(env), { provider: entry.provider, root: entry.root, url: env.OPENCODE_HOST_URL!, sha256 })
 }
 
-/** The `claude` process binder for the runner workspace whose prefix holds `directory`, or undefined when none does. */
-export const claudeFor = (env: Record<string, string | undefined>, directory: string) => {
-  const entry = entryOf(env, directory)
+/** The `claude` process binder for the runner of `workspaceID`, or whose prefix holds `directory`; undefined when neither does. */
+export const claudeFor = (env: Record<string, string | undefined>, directory: string, workspaceID?: string) => {
+  const entry = entryOf(env, directory, workspaceID)
   if (!entry) return undefined
   const sha256 = HarnessExe.claudeSha256
   if (!sha256) throw new Error("no claude image to run on the runner")
@@ -454,18 +527,22 @@ export const claudeFor = (env: Record<string, string | undefined>, directory: st
     claudeProcess(hostClient(env), { provider: entry.provider, root: entry.root, url: env.OPENCODE_HOST_URL!, sha256 }, options)
 }
 
-/** The `.auth` folder of the first runner workspace entry, where `claude` signs in and reports its models. */
-export const authDirectory = (env: Record<string, string | undefined>) => path.win32.join(entries(env)[0]!.root, ".auth")
+/** The `.auth` folder of the auth runner, where `claude` signs in and reports its models; undefined with no runner. */
+export const authDirectory = (env: Record<string, string | undefined>) => {
+  const target = authTarget(env)
+  return target && path.win32.join(target.root, ".auth")
+}
 
 /** Runs `claude` with `args` in the `.auth` workspace through the runner client; the handle lives in the caller's scope. */
 export const claudeAuth = (env: Record<string, string | undefined>, args: readonly string[], execEnv: Record<string, string>) => {
-  const entry = entries(env)[0]!
-  const cwd = authDirectory(env)
+  const target = authTarget(env)
+  if (!target) throw new Error("no runner to sign in on")
+  const cwd = path.win32.join(target.root, ".auth")
   const sha256 = HarnessExe.claudeSha256
   if (!sha256) throw new Error("no claude image to run on the runner")
   return hostClient(env).exec({
-    provider: entry.provider,
-    workspace: workspaceOf(entry.root, cwd),
+    provider: target.provider,
+    workspace: cwd,
     program: "claude",
     args,
     cwd,
@@ -475,27 +552,56 @@ export const claudeAuth = (env: Record<string, string | undefined>, args: readon
   })
 }
 
-/** The replacements that register the `runner` drivers and attach one workspace per configured entry. */
+/** The replacements that register the `runner` drivers, attach the configured entries and one workspace per connected runner. */
 export const overrides = (env: Record<string, string | undefined>): LayerNode.Replacements => {
-  if (!env.OPENCODE_HOST_WORKSPACES) return []
+  if (!env.OPENCODE_HOST_WORKSPACES && !env.OPENCODE_HOST_RUNNER) return []
   const list = entries(env)
   const client: Client = { exec: (frame) => Effect.suspend(() => hostClient(env).exec(frame)) }
   const attached = Workspace.node.mapLayer((layer) =>
     layer.pipe(
       Layer.tap((context) =>
-        Effect.forEach(list, (entry) =>
-          Context.get(context, Workspace.Service).attach({
-            id: entry.workspaceID,
-            provider: entry.provider,
-            binding: { provider: entry.provider, root: entry.root },
-          }),
-        ).pipe(Effect.orDie),
+        Effect.gen(function* () {
+          const workspace = Context.get(context, Workspace.Service)
+          yield* Effect.forEach(list, (entry) =>
+            workspace.attach({
+              id: entry.workspaceID,
+              provider: entry.provider,
+              binding: { provider: entry.provider, root: entry.root },
+            }),
+          )
+          if (!env.OPENCODE_HOST_RUNNER) return
+          const prefixed = new Set<string>(list.map((entry) => entry.workspaceID))
+          const live = new Set<Workspace.ID>()
+          const reconcile = Effect.gen(function* () {
+            const connected = new Map(
+              hostClient(env)
+                .runners()
+                .map((runner) => [workspaceIDOf(runner.provider, runner.root), runner] as const)
+                .filter(([id]) => !prefixed.has(id)),
+            )
+            for (const [id, runner] of connected) {
+              if (live.has(id)) continue
+              yield* workspace.attach({ id, provider: "runner", binding: { provider: runner.provider, root: runner.root } })
+              live.add(id)
+            }
+            for (const id of live) {
+              if (connected.has(id)) continue
+              yield* workspace.destroy(id)
+              live.delete(id)
+            }
+          }).pipe(Effect.catchCause((cause) => Effect.sync(() => console.error(`runner workspaces: ${Cause.pretty(cause)}`))))
+          let chain = Effect.runPromise(reconcile)
+          hostClient(env).subscribe(() => void (chain = chain.then(() => Effect.runPromise(reconcile))))
+        }).pipe(Effect.orDie),
       ),
     ),
   )
   return [
     WorkspaceDriver.node.replace(
-      WorkspaceDriver.registryNode(Object.fromEntries(list.map((entry) => [entry.provider, driver(client)]))),
+      WorkspaceDriver.registryNode({
+        runner: driver(client),
+        ...Object.fromEntries(list.map((entry) => [entry.provider, driver(client)])),
+      }),
     ),
     Workspace.node.replace(attached),
   ]

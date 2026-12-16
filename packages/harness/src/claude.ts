@@ -83,7 +83,7 @@ export const make = Effect.gen(function* () {
       const sessionID = input.sessionID
       const session = (yield* store.get(sessionID))!
       const directory = session.location.directory
-      const spawn = Runner.claudeFor(process.env, directory)
+      const spawn = Runner.claudeFor(process.env, directory, session.location.workspaceID)
       if (!spawn)
         return yield* new StepFailedError({
           error: { type: "claude.workspace", message: "claude sessions run only in a runner workspace" },
@@ -338,11 +338,12 @@ export const plugin = define({
         Effect.gen(function* () {
           const connection = yield* active
           const directory = Runner.authDirectory(process.env)
+          if (!directory) return
           const stop = Promise.withResolvers<void>()
           const listed = connection
             ? yield* Effect.acquireUseRelease(
                 Effect.sync(() => {
-                  const spawn = Runner.claudeFor(process.env, directory)!
+                  const spawn = Runner.claudeFor(process.env, directory, Runner.authWorkspaceID(process.env))!
                   return query({
                     prompt: (async function* (): AsyncGenerator<never> {
                       await stop.promise
