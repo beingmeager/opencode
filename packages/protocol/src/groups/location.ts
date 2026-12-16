@@ -7,10 +7,11 @@ export const LocationQuery = Schema.Struct({
   location: Schema.optional(
     Schema.Struct({
       directory: Schema.optional(Schema.String).annotate({ description: "Absolute path of the directory." }),
+      workspaceID: Schema.optional(Schema.String).annotate({ description: "Workspace the directory lives on." }),
     }),
   ).annotateKey({
     description:
-      "Location to run the request in, sent as location[directory]. Omit to use the server's default location.",
+      "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location.",
   }),
 }).annotate({ identifier: "LocationQuery" })
 

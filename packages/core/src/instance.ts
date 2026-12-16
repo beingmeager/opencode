@@ -163,7 +163,7 @@ export function layer(ref: Location.Ref, options: Options = {}): Layer.Layer<Ser
     ...(options.discovery === false ? vanillaReplacements : []),
     ...(options.replacements ?? []),
     Location.node.replace(Location.boundNode(ref)),
-    InstancePlugins.node.replace(InstancePlugins.bound(options.plugins ?? [])),
+    ...(options.plugins ? [InstancePlugins.node.replace(InstancePlugins.bound(options.plugins))] : []),
   ]
 
   return LayerNode.compile(graph, { replacements, shared: Node.tags.values.global }).pipe(

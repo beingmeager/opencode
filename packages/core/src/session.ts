@@ -309,7 +309,7 @@ const layer = Layer.effect(
         const location = parent?.location ?? (input.location && LocationServiceMap.canonical(input.location))
         if (location === undefined)
           return yield* Effect.die(new Error("Session.create requires either location or an existing parentID"))
-        const project = yield* projects.resolve(location.directory)
+        const project = yield* projects.resolve(location.directory, { workspaceID: location.workspaceID })
         const projected = yield* bus
           .publish(
             SessionEvent.Created,

@@ -30,13 +30,25 @@ const layer = (ref: Ref) =>
     Effect.gen(function* () {
       const fs = yield* FSUtil.Service
       const project = yield* Project.Service
+      if (ref.workspaceID !== undefined) {
+        const resolved = yield* project.resolve(ref.directory, { workspaceID: ref.workspaceID })
+        return Service.of({
+          directory: ref.directory,
+          workspaceID: ref.workspaceID,
+          project: { id: resolved.id, directory: resolved.directory, canonical: resolved.canonical },
+        })
+      }
       const directory = ref.directory.toLowerCase()
-      const workspaceID =
-        ref.workspaceID ?? prefixes.find((entry) => directory.startsWith(entry.prefix.toLowerCase()))?.workspaceID
+      const workspaceID = prefixes.find((entry) => directory.startsWith(entry.prefix.toLowerCase()))?.workspaceID
       if (workspaceID !== undefined)
         return Service.of({
           directory: ref.directory,
           workspaceID,
+          project: { id: Project.ID.global, directory: ref.directory, canonical: ref.directory },
+        })
+      if (process.platform !== "win32" && Project.isWindowsPath(ref.directory))
+        return Service.of({
+          directory: ref.directory,
           project: { id: Project.ID.global, directory: ref.directory, canonical: ref.directory },
         })
       // Location.node builds alongside FileSystem.node, so avoid creating or unarchiving

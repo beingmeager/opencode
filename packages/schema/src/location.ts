@@ -1,6 +1,6 @@
 export * as Location from "./location.js"
 
-import { Schema, Struct } from "effect"
+import { Schema } from "effect"
 import { AbsolutePath, optional } from "./schema.js"
 import { ProjectID } from "./project-id.js"
 import { WorkspaceID } from "./workspace-id.js"
@@ -11,7 +11,7 @@ export const Ref = Schema.Struct({
   workspaceID: optional(WorkspaceID),
 }).annotate({ identifier: "Location.Ref" })
 
-export const PublicRef = Schema.Struct(Struct.omit(Ref.fields, ["workspaceID"])).annotate({
+export const PublicRef = Schema.Struct(Ref.fields).annotate({
   identifier: "Location.PublicRef",
 })
 export interface PublicRef extends Schema.Schema.Type<typeof PublicRef> {}
@@ -26,7 +26,7 @@ export class Info extends Schema.Class<Info>("Location.Info")({
   }),
 }) {}
 
-export const PublicInfo = Schema.Struct(Struct.omit(Info.fields, ["workspaceID"])).annotate({
+export const PublicInfo = Schema.Struct(Info.fields).annotate({
   identifier: "Location.PublicInfo",
 })
 export interface PublicInfo extends Schema.Schema.Type<typeof PublicInfo> {}

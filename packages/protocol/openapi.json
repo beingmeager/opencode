@@ -162,6 +162,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -169,7 +180,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -285,6 +296,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -292,7 +314,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -384,6 +406,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -391,7 +424,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -479,6 +512,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -486,7 +530,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -570,6 +614,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -577,7 +632,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           },
           {
             "name": "id",
@@ -673,6 +728,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -680,7 +746,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -787,6 +853,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -794,7 +871,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -2040,6 +2117,9 @@
                 "properties": {
                   "directory": {
                     "$ref": "#/components/schemas/AbsolutePath"
+                  },
+                  "workspaceID": {
+                    "$ref": "#/components/schemas/Workspace.ID"
                   },
                   "delivery": {
                     "anyOf": [
@@ -4988,6 +5068,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -4995,7 +5086,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           },
           {
             "name": "types",
@@ -5108,6 +5199,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -5115,7 +5217,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -5980,6 +6082,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -5987,7 +6100,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -6089,6 +6202,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -6096,7 +6220,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -6194,6 +6318,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -6201,7 +6336,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -6293,6 +6428,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -6300,7 +6446,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -6388,6 +6534,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -6395,7 +6552,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -6484,6 +6641,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -6491,7 +6659,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -6607,6 +6775,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -6614,7 +6793,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -6730,6 +6909,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -6737,7 +6927,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -6871,6 +7061,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -6878,7 +7079,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -6983,6 +7184,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -6990,7 +7202,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -7070,6 +7282,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -7077,7 +7300,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -7182,6 +7405,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -7189,7 +7423,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -7323,6 +7557,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -7330,7 +7575,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -7435,6 +7680,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -7442,7 +7698,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -7506,6 +7762,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -7513,7 +7780,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -7605,6 +7872,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -7612,7 +7890,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -7706,6 +7984,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -7713,7 +8002,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -7792,6 +8081,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -7799,7 +8099,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -7878,6 +8178,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -7885,7 +8196,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -7956,6 +8267,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -7963,7 +8285,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -8053,6 +8375,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -8060,7 +8393,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           },
           {
             "name": "name",
@@ -8160,12 +8493,23 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
             },
             "required": false,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           },
           {
             "name": "name",
@@ -8673,6 +9017,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -8680,7 +9035,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -8764,6 +9119,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -8771,7 +9137,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -9481,6 +9847,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -9488,7 +9865,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -9567,6 +9944,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -9574,7 +9962,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           },
           {
             "name": "path",
@@ -9678,6 +10066,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -9685,7 +10084,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           },
           {
             "name": "query",
@@ -9794,6 +10193,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -9801,7 +10211,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           },
           {
             "name": "path",
@@ -9902,6 +10312,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -9909,7 +10330,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -10006,6 +10427,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -10013,7 +10445,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -10095,6 +10527,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -10102,7 +10545,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -10186,6 +10629,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -10193,7 +10647,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -10285,12 +10739,23 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
             },
             "required": false,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -10398,6 +10863,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -10405,7 +10881,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -10862,6 +11338,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -10869,7 +11356,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -10951,6 +11438,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -10958,7 +11456,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -11081,6 +11579,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -11088,7 +11597,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -11182,6 +11691,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -11189,7 +11709,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -11316,6 +11836,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -11323,7 +11854,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -11411,6 +11942,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -11418,7 +11960,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -13080,12 +13622,23 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
             },
             "required": false,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -13189,12 +13742,23 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
             },
             "required": false,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           },
           {
             "name": "sessionID",
@@ -13319,12 +13883,23 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
             },
             "required": false,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -13453,12 +14028,23 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
             },
             "required": false,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -13572,12 +14158,23 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
             },
             "required": false,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -13704,12 +14301,23 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
             },
             "required": false,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -13808,12 +14416,23 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
             },
             "required": false,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -14881,6 +15500,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -14888,7 +15518,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -14970,6 +15600,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -14977,7 +15618,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -15094,6 +15735,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -15101,7 +15753,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -15195,6 +15847,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -15202,7 +15865,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -15274,6 +15937,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -15281,7 +15955,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           },
           {
             "name": "cursor",
@@ -15409,6 +16083,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -15416,7 +16101,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -15757,6 +16442,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -15764,7 +16460,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           },
           {
             "name": "provider",
@@ -15867,6 +16563,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -15874,7 +16581,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -15955,6 +16662,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -15962,7 +16680,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -16060,6 +16778,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -16067,7 +16796,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -16151,6 +16880,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -16158,7 +16898,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           },
           {
             "name": "search",
@@ -16255,6 +16995,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -16262,7 +17013,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           },
           {
             "name": "mode",
@@ -16572,6 +17323,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -16579,7 +17341,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -16746,6 +17508,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -16753,7 +17526,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -16847,6 +17620,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -16854,7 +17638,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -16965,6 +17749,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -16972,7 +17767,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -17070,6 +17865,17 @@
                     }
                   ],
                   "description": "Absolute path of the directory."
+                },
+                "workspaceID": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Workspace the directory lives on."
                 }
               },
               "additionalProperties": false
@@ -17077,7 +17883,7 @@
             "required": false,
             "style": "deepObject",
             "explode": true,
-            "description": "Location to run the request in, sent as location[directory]. Omit to use the server's default location."
+            "description": "Location to run the request in, sent as location[directory] and location[workspaceID]. Omit to use the server's default location."
           }
         ],
         "security": [],
@@ -22274,6 +23080,9 @@
           "directory": {
             "$ref": "#/components/schemas/AbsolutePath"
           },
+          "workspaceID": {
+            "$ref": "#/components/schemas/Workspace.ID"
+          },
           "project": {
             "type": "object",
             "properties": {
@@ -22299,6 +23108,9 @@
         "properties": {
           "directory": {
             "$ref": "#/components/schemas/AbsolutePath"
+          },
+          "workspaceID": {
+            "$ref": "#/components/schemas/Workspace.ID"
           }
         },
         "required": ["directory"],

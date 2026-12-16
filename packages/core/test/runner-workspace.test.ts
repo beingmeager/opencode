@@ -142,7 +142,7 @@ describe("runner Locations", () => {
     Effect.gen(function* () {
       const service = yield* Location.Service
       expect(service.workspaceID).toBeUndefined()
-      expect(resolved).toEqual([runnerDirectory])
+      expect(resolved).toEqual(process.platform === "win32" ? [runnerDirectory] : [])
     }),
   )
 })

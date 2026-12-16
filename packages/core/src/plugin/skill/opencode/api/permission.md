@@ -8,6 +8,6 @@ Returns: `{ location: Location.PublicRef; data: Permission.Request[] }`
 
 ## Types
 
-- `Location.PublicRef`: `{ directory: string }`
+- `Location.PublicRef`: `{ directory: string; workspaceID?: string }`
 - `Permission.Request`: `{ id: string; sessionID: string; action: string; resources: string[]; save?: string[]; metadata?: Record<string, unknown>; source?: Permission.Source; message?: string }`
 - `Permission.Source`: `{ type: "tool"; messageID: string; id: string }`

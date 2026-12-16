@@ -3,6 +3,7 @@ import { Location } from "@opencode/core/location"
 import { LocationServiceMap } from "@opencode/core/location-services"
 import { AbsolutePath } from "@opencode/core/schema"
 import { Session } from "@opencode/core/session"
+import { Workspace } from "@opencode/schema/workspace"
 import { LocationNotFoundError, InvalidRequestError } from "@opencode/protocol/errors"
 import { Effect, Layer, Schema } from "effect"
 import { HttpServerRequest } from "effect/http"
@@ -38,6 +39,7 @@ export function response<A, E, R>(data: Effect.Effect<A, E, R>) {
     return {
       location: new Location.Info({
         directory: location.directory,
+        workspaceID: location.workspaceID,
         project: location.project,
       }),
       data: yield* data,
@@ -59,8 +61,10 @@ export function requestRef(request: HttpServerRequest.HttpServerRequest): Locati
   const directory =
     query.get("location[directory]") ||
     (request.headers["x-opencode-directory"] ? decode(request.headers["x-opencode-directory"]) : process.cwd())
+  const workspaceID = query.get("location[workspaceID]")
   return Location.Ref.make({
     directory: AbsolutePath.make(directory),
+    ...(workspaceID ? { workspaceID: Workspace.ID.make(workspaceID) } : {}),
   })
 }
 

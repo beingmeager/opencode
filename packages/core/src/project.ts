@@ -2,7 +2,7 @@ export * as Project from "./project.js"
 
 import { Cache, Context, Duration, Effect, Layer, Schedule, Schema, Scope } from "effect"
 import { ChildProcess } from "effect/process"
-import { and, asc, desc, eq, gte, isNotNull, isNull, lt, lte, ne, sql } from "drizzle-orm"
+import { and, asc, desc, eq, gte, isNotNull, isNull, lt, lte, ne, notLike, sql } from "drizzle-orm"
 import path from "path"
 import { AbsolutePath } from "./schema.js"
 import { Bus } from "./bus.js"
@@ -80,7 +80,11 @@ export interface ListInput {
 export interface ResolveOptions {
   /** Discover ownership without persisting or announcing it. */
   readonly persist?: boolean
+  /** Machine the directory lives on; the Project is keyed to it and no host filesystem is read. */
+  readonly workspaceID?: string
 }
+
+export const isWindowsPath = (input: string) => /^[A-Za-z]:[\\/]/.test(input) || input.startsWith("\\\\")
 
 export interface ActivateOptions {
   /** Forks unthrottled persistence writes into `forkIn` instead of blocking the caller. */
@@ -425,6 +429,15 @@ const layer = Layer.effect(
 
     const resolve = Effect.fn("Project.resolve")(function* (input: AbsolutePath, options?: ResolveOptions) {
       const save = (project: Resolved) => (options?.persist === false ? Effect.succeed(project) : persist(project))
+      if (options?.workspaceID !== undefined)
+        return yield* save({
+          id: ID.make(`${options.workspaceID}~${Hash.fast(input)}`),
+          directory: input,
+          canonical: input,
+          vcs: undefined,
+        })
+      if (process.platform !== "win32" && isWindowsPath(input))
+        return { id: ID.global, directory: input, canonical: input, vcs: undefined }
       const directory = AbsolutePath.make(yield* fs.resolve(input))
       const native = yield* fs.up({ targets: [".git", ".hg"], start: directory, mode: "first" }).pipe(
         Effect.map((matches) => matches[0]),
@@ -470,7 +483,7 @@ const layer = Layer.effect(
       const projects = yield* db
         .select({ id: ProjectTable.id, canonical: ProjectTable.worktree })
         .from(ProjectTable)
-        .where(and(idle, ne(ProjectTable.id, ID.global)))
+        .where(and(idle, ne(ProjectTable.id, ID.global), notLike(ProjectTable.id, "%~%")))
         .all()
         .pipe(Effect.orDie)
       const worktrees = yield* db.select().from(WorktreeTable).all().pipe(Effect.orDie)

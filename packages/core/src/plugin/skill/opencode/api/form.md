@@ -19,4 +19,4 @@ Returns: `{ location: Location.PublicRef; data: Form.Info[] }`
 - `Form.Option`: `{ value: string; label: string; description?: string }`
 - `Form.StringField`: `{ key, title, description, required, hidden, when, type, format, minLength, maxLength, pattern, placeholder, default, options, custom }`
 - `Form.When`: `{ key: string; op: "eq" | "neq"; value: string | number | boolean }`
-- `Location.PublicRef`: `{ directory: string }`
+- `Location.PublicRef`: `{ directory: string; workspaceID?: string }`

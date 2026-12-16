@@ -83,7 +83,7 @@ const layer = Layer.effect(
       const info = yield* fs.stat(directory).pipe(Effect.orElseSucceed(() => undefined))
       if (!info) return yield* new DestinationNotFoundError({ directory })
       if (info.type !== "Directory") return yield* new DestinationNotDirectoryError({ directory })
-      const project = yield* projects.resolve(directory)
+      const project = yield* projects.resolve(directory, { workspaceID: input.workspaceID })
       const destination: SessionInbox.MovePayload = {
         location: Location.Ref.make({ directory, workspaceID: input.workspaceID }),
         projectID: project.id,

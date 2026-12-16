@@ -14,4 +14,4 @@ Returns: nothing
 
 ## Types
 
-- `Location.PublicInfo`: `{ directory: string; project: { id, directory, canonical } }`
+- `Location.PublicInfo`: `{ directory: string; workspaceID?: string; project: { id, directory, canonical } }`

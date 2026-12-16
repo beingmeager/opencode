@@ -161,7 +161,7 @@ export function locationKey(location: LocationRef) {
 }
 
 function locationQuery(ref: LocationRef) {
-  return { directory: ref.directory }
+  return ref.workspaceID === undefined ? { directory: ref.directory } : { directory: ref.directory, workspaceID: ref.workspaceID }
 }
 
 function optimisticFiles(files: SessionPromptInput["files"]) {
@@ -1501,10 +1501,10 @@ export function createData(config: CreateDataInput) {
     const location = event.location
     switch (event.type) {
       case "provider.updated":
-        refreshLocation("provider", result.location.provider, location)
+        refreshLocation("provider", result.location.provider, { directory: location.directory })
         break
       case "model.updated":
-        refreshLocation("model", result.location.model, location)
+        refreshLocation("model", result.location.model, { directory: location.directory })
         break
       case "agent.updated":
         refreshLocation("agent", result.location.agent, location)
