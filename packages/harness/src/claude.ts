@@ -267,7 +267,7 @@ export const plugin = define({
   id: "opencode-host.provider.claude",
   effect: Effect.fn(function* (ctx) {
     const probing = yield* FiberHandle.make<void, never>()
-    const catalog = { models: [] as { readonly id: string; readonly name: string }[] }
+    const catalog = { models: [] as { readonly id: string; readonly name: string; contextWindow?: number }[] }
 
     yield* ctx.integration.transform((editor) => {
       editor.update(integrationID, (integration) => {
@@ -322,11 +322,15 @@ export const plugin = define({
           activation: "auto",
           package: Provider.aisdk("@opencode/claude-agent"),
         },
-        models: catalog.models.map((model) => ({
-          ...Model.Info.default(Provider.ID.make(integrationID), Model.ID.make(model.id)),
-          name: model.name,
-          capabilities: { tools: true, input: ["text", "image", "pdf"], output: ["text"] },
-        })),
+        models: catalog.models.map((model) => {
+          const defaults = Model.Info.default(Provider.ID.make(integrationID), Model.ID.make(model.id))
+          return {
+            ...defaults,
+            name: model.name,
+            limit: { ...defaults.limit, context: model.contextWindow ?? defaults.limit.context },
+            capabilities: { tools: true, input: ["text", "image", "pdf"], output: ["text"] },
+          }
+        }),
       })
     })
 
@@ -358,11 +362,26 @@ export const plugin = define({
                   })
                 }),
                 (q) =>
-                  Effect.tryPromise(() => q.initializationResult()).pipe(
-                    Effect.map((init) => init.models.map((model) => ({ id: model.value, name: model.displayName }))),
-                    Effect.timeout("30 seconds"),
-                    Effect.catchCause(() => Effect.succeed([])),
-                  ),
+                  Effect.gen(function* () {
+                    const init = yield* Effect.tryPromise(() => q.initializationResult()).pipe(Effect.timeout("30 seconds"))
+                    const models: (typeof catalog.models)[number][] = init.models.map((model) => ({
+                      id: model.value,
+                      name: model.displayName,
+                    }))
+                    // rawMaxTokens is capacity; maxTokens can be Claude's compaction window.
+                    // Set in place, so a timeout keeps the windows already read.
+                    yield* Effect.forEach(
+                      models.filter((model) => model.id !== "default"),
+                      (model) =>
+                        Effect.tryPromise(async () => {
+                          await q.setModel(model.id)
+                          const usage = await q.getContextUsage({ detail: "summary" })
+                          if (Number.isSafeInteger(usage.rawMaxTokens) && usage.rawMaxTokens > 0)
+                            model.contextWindow = usage.rawMaxTokens
+                        }).pipe(Effect.ignore),
+                    ).pipe(Effect.timeout("30 seconds"), Effect.ignore)
+                    return models
+                  }).pipe(Effect.catchCause(() => Effect.succeed([]))),
                 (q) =>
                   Effect.sync(() => {
                     stop.resolve()

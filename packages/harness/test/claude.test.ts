@@ -541,6 +541,23 @@ describe("claude provider models", () => {
   )
 
   plugged.live(
+    "each claude model carries the context window claude reports for it",
+    () =>
+      Effect.gen(function* () {
+        state.fake = FakeClaude.make([probeStartup(["default", "opus", "claude-opus-4-6"])])
+        yield* install
+        yield* connect
+        yield* until(claudeModels, (listed) => listed.length > 0)
+        const models = yield* (yield* Model.Service).all()
+        const window = (id: string) =>
+          models.find((model) => String(model.providerID) === "claude" && String(model.id) === id)?.limit.context
+        expect(window("opus")).toBe(1_000_000)
+        expect(window("claude-opus-4-6")).toBe(200_000)
+      }),
+    30_000,
+  )
+
+  plugged.live(
     "a failed probe lists no models",
     () =>
       Effect.gen(function* () {
