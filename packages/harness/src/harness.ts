@@ -219,7 +219,8 @@ export const start = (channel: HarnessApi.Channel, options: StartOptions) =>
         yield* db.delete(table).run().pipe(Effect.orDie)
       const insert = (table: any, rows: readonly Record<string, unknown>[]) =>
         rows.length === 0 ? Effect.void : db.insert(table).values(rows as never).run().pipe(Effect.orDie, Effect.asVoid)
-      yield* insert(SessionTable, [seed.session])
+      // The harness Location is the directory alone; a seeded workspace would fail SessionContext's location match.
+      yield* insert(SessionTable, [{ ...seed.session, workspace_id: null }])
       yield* insert(SessionMessageTable, seed.messages)
       yield* insert(SessionPartTable, seed.parts)
       yield* insert(SessionInboxTable, seed.inbox)

@@ -62,4 +62,13 @@ describe("Location on a machine", () => {
         expect((yield* projects.list({ archived: true })).filter((item) => item.id !== Project.ID.global)).toEqual([])
       }),
     )
+
+  if (process.platform !== "win32")
+    windowsLocated.effect("a session's resolve of a Windows path without a workspace stores a project at that path", () =>
+      Effect.gen(function* () {
+        const resolved = yield* (yield* Project.Service).resolve(runnerFolder)
+        const rows = (yield* (yield* Project.Service).list({ archived: true })).filter((item) => item.id === resolved.id)
+        expect(rows.map((item) => item.canonical)).toEqual([runnerFolder])
+      }),
+    )
 })

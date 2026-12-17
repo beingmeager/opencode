@@ -1,4 +1,5 @@
 import { useDirectoryPicker } from "@/workspaces/selection/picker"
+import { useMachineProjectAdd } from "@/workspaces/selection/machine"
 import { useServerActionsController } from "@/servers/registry/controller"
 import { useSettingsCommand } from "@/settings/command"
 import { useLanguage } from "@/runtime/i18n/language"
@@ -21,6 +22,7 @@ export function createHomeProjectsController(home: HomeController) {
   const platform = usePlatform()
 
   const pickDirectory = useDirectoryPicker()
+  const addOnMachine = useMachineProjectAdd()
 
   const language = useLanguage()
 
@@ -43,7 +45,8 @@ export function createHomeProjectsController(home: HomeController) {
       server: conn,
       title: language.t("command.project.open"),
       multiple: true,
-      onSelect: (result) => home.project.add(conn, homeProjectDirectories(result)),
+      onSelect: (result, workspaceID) =>
+        workspaceID ? void addOnMachine(conn, homeProjectDirectories(result), workspaceID) : home.project.add(conn, homeProjectDirectories(result)),
     })
   }
 

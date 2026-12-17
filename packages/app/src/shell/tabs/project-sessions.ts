@@ -3,6 +3,7 @@ import type { SessionInfo } from "@opencode/client/promise"
 import { useGlobal, type ServerCtx } from "@/runtime/server/runtime"
 import { ServerConnection } from "@/runtime/server/registry"
 import { useTabs, type Tab } from "./tabs"
+import { directoryWorkspace } from "@/workspaces/selection/machine"
 
 // A linked worktree can live outside the project's root directory.
 export function tabProjectDirectory(ctx: ServerCtx | undefined, tab: Tab, cached?: string, routedID?: string) {
@@ -29,7 +30,7 @@ export function createProjectSessionActions() {
   return {
     openProjectNewSession(conn: ServerConnection.Any, directory: string) {
       global.serverCtx(ServerConnection.key(conn))?.projects.touch(directory)
-      void tabs.newDraft({ server: ServerConnection.key(conn), directory })
+      void tabs.newDraft({ server: ServerConnection.key(conn), directory, workspaceID: directoryWorkspace(global.serverCtx(ServerConnection.key(conn)), directory) })
     },
     openProjectSession(
       conn: ServerConnection.Any,

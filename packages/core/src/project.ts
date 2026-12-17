@@ -437,7 +437,7 @@ const layer = Layer.effect(
           vcs: undefined,
         })
       if (process.platform !== "win32" && isWindowsPath(input))
-        return { id: ID.global, directory: input, canonical: input, vcs: undefined }
+        return yield* save({ id: ID.make(Hash.fast(`directory:${input}`)), directory: input, canonical: input, vcs: undefined })
       const directory = AbsolutePath.make(yield* fs.resolve(input))
       const native = yield* fs.up({ targets: [".git", ".hg"], start: directory, mode: "first" }).pipe(
         Effect.map((matches) => matches[0]),

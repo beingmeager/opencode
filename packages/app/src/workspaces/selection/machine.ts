@@ -1,4 +1,6 @@
 import type { ServerSDK } from "@/runtime/server/client"
+import { ServerConnection } from "@/runtime/server/registry"
+import { useGlobal } from "@/runtime/server/runtime"
 
 export const HOST = "host"
 
@@ -97,4 +99,17 @@ export function createRunnerSDK(sdk: ServerSDK, client: ReturnType<typeof create
   })
 
   return Object.create(sdk, { api: { value: api } }) as ServerSDK
+}
+
+/** Registers each directory as a project on one runner machine and marks it used. */
+export function useMachineProjectAdd() {
+  const global = useGlobal()
+
+  return (conn: ServerConnection.Any, directories: string[], workspaceID: string) =>
+    Promise.all(directories.map((directory) => global.serverCtx(ServerConnection.key(conn))?.projects.add(directory, workspaceID)))
+}
+
+/** The workspace id of the project holding a directory, undefined on Host or when no project holds it. */
+export function directoryWorkspace(ctx: { projects: { forDirectory(directory: string): { id: string } | undefined } } | undefined, directory: string) {
+  return projectWorkspace(ctx?.projects.forDirectory(directory)?.id)
 }

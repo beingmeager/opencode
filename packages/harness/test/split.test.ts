@@ -718,6 +718,22 @@ describe("opencode harness adapter", () => {
     }),
   )
 
+  scenario("a session whose location carries a workspace runs its turn in the harness", (s) =>
+    Effect.gen(function* () {
+      yield* s.db
+        .update(SessionTable)
+        .set({ workspace_id: "wrk_runner_test" as never })
+        .where(eq(SessionTable.id, sessionID))
+        .run()
+        .pipe(Effect.orDie)
+      yield* s.llm.push(turnScript())
+      yield* s.admit("hello")
+      yield* s.resume
+      expect(s.requests.length).toBeGreaterThan(0)
+      expect(JSON.stringify(yield* normalizedRows)).toContain("Scripted answer")
+    }),
+  )
+
   splitIt.effect(
     "a turn's rows are written by interface-layer projectors",
     Effect.gen(function* () {

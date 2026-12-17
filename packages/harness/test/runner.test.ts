@@ -145,6 +145,31 @@ describe("runner workspace driver", () => {
     }),
   )
 
+  it.live("no fs-worker or exec the runner driver sends locks at a runner root", () =>
+    Effect.gen(function* () {
+      router = fakeRouter()
+      const client = yield* Runner.connect({ url: router.url, key: KEY })
+      const driver = yield* Runner.driver(client, (provider, root) => (provider === PROVIDER && root === ROOT ? [REPO] : []))
+        .connect({ workspaceID, binding: { provider: PROVIDER, root: ROOT }, saveBinding: () => Effect.void })
+        .pipe(Effect.provideService(Identity.Service, {} as Identity.Interface))
+      const environment = Environment.workspace(workspaceID, driver)
+      yield* environment.files.stat(`${REPO}\\proj\\a.txt`)
+      yield* environment.files.list(ROOT)
+      yield* environment.files.list(REPO)
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          const handle = yield* environment.spawner.spawn(ChildProcess.make("powershell", ["-NoProfile", "-Command", "echo ok"]))
+          yield* handle.exitCode
+          yield* (yield* environment.spawner.spawn(ChildProcess.make("powershell", ["-NoProfile", "-Command", "echo ok"], { cwd: REPO }))).exitCode
+        }),
+      )
+      const locks = router!.execs.map((e) => e.workspace)
+      expect(locks).toContain(`${REPO}\\proj`)
+      expect(locks).toContain(`${ROOT}\\.auth`)
+      expect(locks.filter((lock) => lock === ROOT || lock === REPO)).toEqual([])
+    }),
+  )
+
   it.live("no exec the runner driver sends is sh -c or bash -c", () =>
     Effect.gen(function* () {
       const environment = yield* connectEnvironment
@@ -364,17 +389,23 @@ describe("runner machines", () => {
     }).pipe(Effect.scoped),
   )
 
-  it.live("GET /api/runner/folders lists the readable children through a worker at the first root", () =>
+  it.live("GET /api/runner/folders lists the readable children through a worker locked at the runner's .auth folder", () =>
     Effect.gen(function* () {
       const { routes } = yield* served({ "C:\\Users": ["agent-user"] })
+      machines!.push([{ provider: "ws-a", root: ROOT, roots: [REPO] }])
+      yield* Effect.promise(() => Bun.sleep(100))
       const folders = yield* call(
         routes,
         "GET",
-        `/api/runner/folders?workspaceID=${idOf("ws-a", REPO)}&path=${encodeURIComponent("C:\\Users")}`,
+        `/api/runner/folders?workspaceID=${idOf("ws-a", ROOT)}&path=${encodeURIComponent("C:\\Users")}`,
       )
       expect(folders.status).toBe(200)
       expect(folders.body).toEqual([{ name: "agent-user" }])
-      expect(machines!.execs.find((e) => e.program === "fs-worker")).toMatchObject({ provider: "ws-a", workspace: REPO, cwd: REPO })
+      expect(machines!.execs.find((e) => e.program === "fs-worker")).toMatchObject({
+        provider: "ws-a",
+        workspace: `${ROOT}\\.auth`,
+        cwd: `${ROOT}\\.auth`,
+      })
       expect(machines!.requests[0]).toMatchObject({ op: "folders", path: "C:\\Users" })
     }).pipe(Effect.scoped),
   )

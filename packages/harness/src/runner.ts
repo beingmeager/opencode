@@ -160,15 +160,19 @@ export const connect = (input: { readonly url: string; readonly key: string }) =
     (client) => Effect.sync(client.close),
   )
 
-const workspaceOf = (root: string, target: string) => {
-  const first = path.win32.relative(root, target).split("\\")[0]
-  return first && first !== ".." ? path.win32.join(root, first) : root
+/** The folder a worker serving `target` locks at: the top folder under the deepest root holding it, else `<root>\\.auth`. */
+const workspaceOf = (root: string, roots: readonly string[], target: string) => {
+  for (const base of [root, ...roots].toSorted((a, b) => b.length - a.length)) {
+    const first = path.win32.relative(base, target).split("\\")[0]
+    if (first && first !== ".." && !first.includes(":")) return path.win32.join(base, first)
+  }
+  return path.win32.join(root, ".auth")
 }
 
 const reveal = (value: string | Redacted.Redacted<string>) => (Redacted.isRedacted(value) ? Redacted.value(value) : value)
 
 /** The `runner` workspace driver: processes and files of a workspace root on a runner, over its router. */
-export const driver = (client: Client) =>
+export const driver = (client: Client, rootsOf: (provider: string, root: string) => readonly string[] = () => []) =>
   WorkspaceDriver.make({
     create: () => Effect.fail(new WorkspaceDriver.Error({ message: "runner workspaces are attached, not created" })),
     connect: ({ binding }) =>
@@ -184,13 +188,14 @@ export const driver = (client: Client) =>
             if (command._tag === "PipedCommand") return yield* platform("spawn", "piped commands not supported")
             const o = command.options
             const cwd = o.cwd ?? root
+            const workspace = [root, ...rootsOf(provider, root)].some((base) => path.win32.relative(base, cwd) === "") ? path.win32.join(root, ".auth") : cwd
             const input =
               o.stdin === undefined || typeof o.stdin === "string" || Stream.isStream(o.stdin)
                 ? { stream: o.stdin ?? "ignore", endOnDone: true }
                 : o.stdin
             const handle = yield* client.exec({
               provider,
-              workspace: cwd,
+              workspace,
               program: command.command,
               args: command.args.map(reveal),
               cwd,
@@ -279,7 +284,7 @@ export const driver = (client: Client) =>
           })
         const call = <A>(target: string, request: Frame): Effect.Effect<A, NotFound | WrongKind | Failed> =>
           Effect.gen(function* () {
-            const live = yield* worker(workspaceOf(root, target))
+            const live = yield* worker(workspaceOf(root, rootsOf(provider, root), target))
             const id = ++live.next
             const reply = yield* Deferred.make<Frame>()
             live.pending.set(id, reply)
@@ -557,6 +562,10 @@ export const overrides = (env: Record<string, string | undefined>): LayerNode.Re
   if (!env.OPENCODE_HOST_WORKSPACES && !env.OPENCODE_HOST_RUNNER) return []
   const list = entries(env)
   const client: Client = { exec: (frame) => Effect.suspend(() => hostClient(env).exec(frame)) }
+  const rootsOf = (provider: string, root: string) =>
+    hostClient(env)
+      .runners()
+      .find((runner) => runner.provider === provider && runner.root === root)?.roots ?? []
   const attached = Workspace.node.mapLayer((layer) =>
     layer.pipe(
       Layer.tap((context) =>
@@ -599,8 +608,8 @@ export const overrides = (env: Record<string, string | undefined>): LayerNode.Re
   return [
     WorkspaceDriver.node.replace(
       WorkspaceDriver.registryNode({
-        runner: driver(client),
-        ...Object.fromEntries(list.map((entry) => [entry.provider, driver(client)])),
+        runner: driver(client, rootsOf),
+        ...Object.fromEntries(list.map((entry) => [entry.provider, driver(client, rootsOf)])),
       }),
     ),
     Workspace.node.replace(attached),

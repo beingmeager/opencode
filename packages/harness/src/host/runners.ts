@@ -47,7 +47,7 @@ export const transform = (input: { readonly client: Link; readonly password: str
         if (!runner || !target) return json({ error: "unknown runner or missing path" }, 400)
         const listed = yield* Effect.scoped(
           Effect.gen(function* () {
-            const workspace = runner.roots[0] ?? runner.root
+            const workspace = path.win32.join(runner.root, ".auth")
             const handle = yield* input.client.exec({
               provider: runner.provider,
               workspace,

@@ -148,7 +148,7 @@ const baseLayer = Layer.effect(
     // placements keep boot realpath canonicalization and symlink containment;
     // remote reads enforce lexical containment while isolation lives at the
     // remote sandbox or worker boundary.
-    const root = environment.local
+    const root = environment.local && (process.platform === "win32" || !/^([A-Za-z]:[\\/]|\\\\)/.test(location.directory))
       ? yield* fs.realPath(location.directory).pipe(
           // Linux realpath succeeds on an unreadable directory, so probe readability explicitly.
           Effect.tap((real) => fs.access(real, { readable: true })),
