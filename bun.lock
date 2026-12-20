@@ -658,6 +658,13 @@
         "typescript": "catalog:",
       },
     },
+    "packages/runner": {
+      "name": "@opencode-host/runner",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@types/bun": "catalog:",
+      },
+    },
     "packages/schema": {
       "name": "@opencode/schema",
       "version": "2.4.2",
@@ -1862,6 +1869,8 @@
     "@opencode-ai/schema": ["@opencode-ai/schema@0.0.0-beta-18050", "", { "dependencies": { "@standard-schema/spec": "1.1.0", "effect": "4.0.0-rc.111" } }, "sha512-/D6VXaWlytTXR3IOiMLIKuPcfp7FQNUzRPm9z3K7UBFd1Bw4q/WZksaf5RVcBGz+0YRxYMc1V4D7MFlceSgtyg=="],
 
     "@opencode-host/harness": ["@opencode-host/harness@workspace:packages/harness"],
+
+    "@opencode-host/runner": ["@opencode-host/runner@workspace:packages/runner"],
 
     "@opencode/ai": ["@opencode/ai@workspace:packages/ai"],
 
