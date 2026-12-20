@@ -48,12 +48,14 @@ export interface RunnerInfo {
   readonly provider: string
   readonly root: string
   readonly roots: readonly string[]
+  readonly build?: string
 }
 
 export interface Link extends Client {
   readonly runners: () => readonly RunnerInfo[]
   readonly subscribe: (listener: () => void) => () => void
   readonly mkdir: (provider: string, path: string) => Effect.Effect<void, string>
+  readonly update: (provider: string, sha256: string, url: string) => void
 }
 
 /** Connects to the router client API; reconnects after a close, failing the execs the close orphaned. */
@@ -104,6 +106,7 @@ export const connect = (input: { readonly url: string; readonly key: string }) =
           listeners.add(listener)
           return () => void listeners.delete(listener)
         },
+        update: (provider, sha256, url) => send({ type: "update", provider, sha256, url }),
         mkdir: (provider, target) =>
           Effect.suspend(() => {
             const id = crypto.randomUUID()
@@ -557,6 +560,24 @@ export const claudeAuth = (env: Record<string, string | undefined>, args: readon
   })
 }
 
+/** Sends `update` to each connected runner whose build differs from the served runner image, now and on every runners change; returns the unsubscribe. */
+export const keepCurrent = (client: Link, hostUrl: string | undefined): (() => void) => {
+  const served = HarnessExe.runnerSha256
+  if (!served || !hostUrl) return () => {}
+  const updating = new Set<string>()
+  const pass = () => {
+    const connected = client.runners()
+    for (const runner of connected) {
+      if (runner.build === served || updating.has(runner.provider)) continue
+      client.update(runner.provider, served, `${hostUrl}/harness/${served}.exe`)
+      updating.add(runner.provider)
+    }
+    for (const provider of updating) if (!connected.some((runner) => runner.provider === provider)) updating.delete(provider)
+  }
+  pass()
+  return client.subscribe(pass)
+}
+
 /** The replacements that register the `runner` drivers, attach the configured entries and one workspace per connected runner. */
 export const overrides = (env: Record<string, string | undefined>): LayerNode.Replacements => {
   if (!env.OPENCODE_HOST_WORKSPACES && !env.OPENCODE_HOST_RUNNER) return []
@@ -579,6 +600,7 @@ export const overrides = (env: Record<string, string | undefined>): LayerNode.Re
             }),
           )
           if (!env.OPENCODE_HOST_RUNNER) return
+          keepCurrent(hostClient(env), env.OPENCODE_HOST_URL)
           const prefixed = new Set<string>(list.map((entry) => entry.workspaceID))
           const live = new Set<Workspace.ID>()
           const reconcile = Effect.gen(function* () {

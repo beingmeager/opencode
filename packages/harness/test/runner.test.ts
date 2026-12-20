@@ -271,6 +271,7 @@ const machineRouter = (tree: Record<string, string[]>) => {
   const execs: Frame[] = []
   const requests: Frame[] = []
   const mkdirs: Frame[] = []
+  const updates: Frame[] = []
   const sockets = new Set<any>()
   let runners: Frame[] = []
   const server = Bun.serve({
@@ -287,6 +288,7 @@ const machineRouter = (tree: Record<string, string[]>) => {
         const frame = JSON.parse(String(raw)) as Frame
         const send = (out: Frame) => ws.send(JSON.stringify(out))
         if (frame.type === "runners") return send({ type: "runners", runners })
+        if (frame.type === "update") return void updates.push(frame)
         if (frame.type === "mkdir") {
           mkdirs.push(frame)
           return send({ type: "explored", id: frame.id, result: {} })
@@ -316,6 +318,7 @@ const machineRouter = (tree: Record<string, string[]>) => {
     execs,
     requests,
     mkdirs,
+    updates,
     push: (next: Frame[]) => {
       runners = next
       sockets.forEach((ws) => ws.send(JSON.stringify({ type: "runners", runners })))
@@ -464,4 +467,61 @@ describe("runner machines", () => {
       Runner.overrides({ OPENCODE_HOST_RUNNER: "ws://router:11440", OPENCODE_HOST_RUNNER_KEY_FILE: "/run/switchboard/key" }).length,
     ).toBeGreaterThan(0)
   })
+})
+
+describe("runner updates", () => {
+  const SERVED = createHash("sha256").update("runner image bytes").digest("hex")
+  const HOST = "http://192.168.8.50:11443"
+  const update = (provider: string) => ({ type: "update", provider, sha256: SERVED, url: `${HOST}/harness/${SERVED}.exe` })
+  const on = (provider: string, build?: string) => ({ provider, root: REPO, roots: [REPO], ...(build ? { build } : {}) })
+  let machines: ReturnType<typeof machineRouter> | undefined
+  afterEach(() => {
+    machines?.stop()
+    machines = undefined
+  })
+  const settle = Effect.promise(() => Bun.sleep(150))
+
+  it.live("the host sends update to each connected runner whose build differs, at start and when a runner connects", () =>
+    Effect.gen(function* () {
+      machines = machineRouter({})
+      const first = [on("ws-a", SERVED), on("ws-b", "0".repeat(64)), on("ws-c")]
+      machines.push(first)
+      const client = yield* Runner.connect({ url: machines.url, key: KEY })
+      yield* settle
+      const stop = Runner.keepCurrent(client, HOST)
+      yield* settle
+      expect(machines.updates.toSorted((a, b) => a.provider.localeCompare(b.provider))).toEqual([update("ws-b"), update("ws-c")])
+      machines.push([...first, on("ws-d", "1".repeat(64))])
+      yield* settle
+      expect(machines.updates.toSorted((a, b) => a.provider.localeCompare(b.provider))).toEqual([
+        update("ws-b"),
+        update("ws-c"),
+        update("ws-d"),
+      ])
+      stop()
+    }).pipe(Effect.scoped),
+  )
+
+  it.live("a runner that reconnects on an old build is sent update again", () =>
+    Effect.gen(function* () {
+      machines = machineRouter({})
+      const client = yield* Runner.connect({ url: machines.url, key: KEY })
+      const stop = Runner.keepCurrent(client, HOST)
+      machines.push([on("ws-b", "0".repeat(64))])
+      yield* settle
+      expect(machines.updates).toEqual([update("ws-b")])
+      machines.push([on("ws-b", "0".repeat(64)), on("ws-a", SERVED)])
+      yield* settle
+      expect(machines.updates).toEqual([update("ws-b")])
+      machines.push([on("ws-a", SERVED)])
+      yield* settle
+      machines.push([on("ws-a", SERVED), on("ws-b", "0".repeat(64))])
+      yield* settle
+      expect(machines.updates).toEqual([update("ws-b"), update("ws-b")])
+      machines.push([on("ws-a", SERVED), on("ws-b", SERVED)])
+      yield* settle
+      expect(machines.updates).toEqual([update("ws-b"), update("ws-b")])
+      stop()
+    }).pipe(Effect.scoped),
+  )
 })
