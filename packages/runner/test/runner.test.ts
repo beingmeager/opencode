@@ -446,3 +446,17 @@ test("a runner started again on the replaced executable registers its new build"
   expect((await r2.register()).build).toBe(sha("new build"))
   expect(readdirSync(path.dirname(self)).filter((name) => name.endsWith(".old"))).toEqual([])
 }, 30_000)
+
+test("build-exe compiles runner.exe for bun-windows-x64", async () => {
+  const outfile = path.join(dir("exe"), "runner.exe")
+  const build = Bun.spawn([process.execPath, path.join(import.meta.dir, "..", "script", "build-exe.ts"), "--outfile", outfile], {
+    stdout: "pipe",
+    stderr: "inherit",
+  })
+  const printed = (await new Response(build.stdout).text()).trim()
+  expect(await build.exited).toBe(0)
+  expect(existsSync(outfile)).toBe(true)
+  const bytes = readFileSync(outfile)
+  expect(bytes.subarray(0, 2).toString()).toBe("MZ")
+  expect(printed).toBe(sha(bytes))
+}, 180_000)
