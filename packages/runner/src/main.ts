@@ -21,12 +21,16 @@ if (mode === "fs-worker") {
   })
   child.once("exit", (code, signal) => process.exit(code ?? (signal ? 1 : 0)))
 } else {
-  const { values } = parseArgs({
+  const { values: parsed } = parseArgs({
     args: process.argv.slice(2),
-    options: Object.fromEntries(
-      ["link", "provider", "workspace-root", "harness-dir", "lock", "lock-state", "roots", "self"].map((key) => [key, { type: "string" }]),
-    ) as Record<string, { type: "string" }>,
+    options: {
+      ...Object.fromEntries(
+        ["link", "provider", "workspace-root", "harness-dir", "lock", "lock-state", "roots", "self"].map((key) => [key, { type: "string" }]),
+      ),
+      "no-update": { type: "boolean" },
+    } as Record<string, { type: "string" | "boolean" }>,
   })
+  const values = parsed as Record<string, string | undefined> & { "no-update"?: boolean }
   const log = (line: string) => console.error(`${new Date().toISOString()} ${line}`)
   const linkUrl = values.link
   const provider = values.provider
@@ -53,7 +57,11 @@ if (mode === "fs-worker") {
   }
   const selfName = path.basename(self)
   for (const old of readdirSync(path.dirname(self)).filter((f) => f.startsWith(`${selfName}.`) && f.endsWith(".old"))) {
-    rmSync(path.join(path.dirname(self), old), { force: true, maxRetries: 0 })
+    try {
+      rmSync(path.join(path.dirname(self), old), { force: true, maxRetries: 0 })
+    } catch (error: any) {
+      log(`left ${old}: ${error.message}`)
+    }
   }
   const build = createHash("sha256").update(readFileSync(self)).digest("hex")
 
@@ -99,6 +107,7 @@ if (mode === "fs-worker") {
       }
     }
     if (frame.type === "update") {
+      if (values["no-update"]) return log("update ignored: --no-update")
       try {
         const response = await fetch(frame.url)
         if (!response.ok) throw new Error(`update fetch ${response.status}`)

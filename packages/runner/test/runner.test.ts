@@ -447,6 +447,34 @@ test("a runner started again on the replaced executable registers its new build"
   expect(readdirSync(path.dirname(self)).filter((name) => name.endsWith(".old"))).toEqual([])
 }, 30_000)
 
+test("a runner started with --no-update keeps its executable on update and stays connected", async () => {
+  const r = router()
+  const self = path.join(dir("self"), "runner.exe")
+  writeFileSync(self, "old build")
+  const { proc } = runner(r.url, { self, args: ["--no-update"] })
+  await r.register()
+  const served = serve("new build")
+  r.send({ type: "update", sha256: sha("new build"), url: served.url })
+  r.send({ type: "mkdir", id: "n1", path: path.join(dir("mkdir"), "after-update") })
+  const reply = await until(() => r.all().find((f) => f.type === "explored" && f.id === "n1"), "explored n1")
+  expect(reply.error).toBeUndefined()
+  expect(served.requests()).toBe(0)
+  expect(readFileSync(self, "utf8")).toBe("old build")
+  expect(proc.exitCode).toBeNull()
+  expect(r.connections.length).toBe(1)
+}, 30_000)
+
+test("a runner starts and registers beside a .old it cannot remove", async () => {
+  const r = router()
+  const self = path.join(dir("self"), "runner.exe")
+  writeFileSync(self, "old build")
+  const held = path.join(path.dirname(self), "runner.exe.1-1.old")
+  mkdirSync(path.join(held, "held"), { recursive: true })
+  runner(r.url, { self })
+  await r.register()
+  expect(existsSync(held)).toBe(true)
+}, 30_000)
+
 test("build-exe compiles runner.exe for bun-windows-x64", async () => {
   const outfile = path.join(dir("exe"), "runner.exe")
   const build = Bun.spawn([process.execPath, path.join(import.meta.dir, "..", "script", "build-exe.ts"), "--outfile", outfile], {
