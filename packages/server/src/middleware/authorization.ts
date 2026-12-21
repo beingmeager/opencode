@@ -9,10 +9,9 @@ import { isWebSocketUpgrade, MACHINE_LINK_PATH } from "@opencode/protocol/groups
 import { PAIRING_CONNECT_PATH } from "@opencode/protocol/groups/server"
 import { Effect, Layer, Redacted } from "effect"
 import { Base64 } from "effect/encoding"
-import { HttpEffect, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http"
+import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http"
 
 const AUTH_TOKEN_QUERY = "auth_token"
-const WWW_AUTHENTICATE = 'Basic realm="Secure Area"'
 
 function emptyCredential() {
   return { username: "", password: Redacted.make("") }
@@ -42,19 +41,9 @@ function credentialFromRequest(request: HttpServerRequest.HttpServerRequest) {
 
 const UNAUTHORIZED_MESSAGE = "Authentication required"
 
-// Browsers show a native credentials prompt for a Basic challenge even on fetch, which would stall the web app
-// before it can show its own sign-in screen. Only non-browser clients and page navigations get the challenge.
-function challengeRequest(request: HttpServerRequest.HttpServerRequest) {
-  const mode = request.headers["sec-fetch-mode"]
-  return mode === undefined || mode === "navigate"
-}
-
 // Matches what the Authorization middleware encodes, for requests rejected before the HttpApi runs.
-export function unauthorizedResponse(request: HttpServerRequest.HttpServerRequest) {
-  return HttpServerResponse.jsonUnsafe(
-    { _tag: "UnauthorizedError", message: UNAUTHORIZED_MESSAGE },
-    { status: 401, headers: challengeRequest(request) ? { "www-authenticate": WWW_AUTHENTICATE } : undefined },
-  )
+export function unauthorizedResponse(_request: HttpServerRequest.HttpServerRequest) {
+  return HttpServerResponse.jsonUnsafe({ _tag: "UnauthorizedError", message: UNAUTHORIZED_MESSAGE }, { status: 401 })
 }
 
 export function authorizedRequest(request: HttpServerRequest.HttpServerRequest, config: ServerAuth.Info) {
@@ -100,10 +89,6 @@ export const authorizationLayer = Layer.effect(
         // unknown route.
         if (route.route.path === MACHINE_LINK_PATH && isWebSocketUpgrade(request)) return yield* effect
         if (yield* authorizedRequest(request, config)) return yield* effect
-        if (challengeRequest(request))
-          yield* HttpEffect.appendPreResponseHandler((_request, response) =>
-            Effect.succeed(HttpServerResponse.setHeader(response, "www-authenticate", WWW_AUTHENTICATE)),
-          )
         return yield* new UnauthorizedError({ message: UNAUTHORIZED_MESSAGE })
       }),
     )

@@ -60,7 +60,7 @@ describe("web UI", () => {
         Effect.gen(function* () {
           const response = yield* Effect.promise(() => fetch(new URL(pathname, origin)))
           expect(response.status).toBe(401)
-          expect(response.headers.get("www-authenticate")).toBe('Basic realm="Secure Area"')
+          expect(response.headers.get("www-authenticate")).toBeNull()
           yield* Effect.promise(() => response.arrayBuffer())
         }),
       )

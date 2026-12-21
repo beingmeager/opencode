@@ -503,14 +503,13 @@ it.live("takes no server password for a GET WebSocket upgrade to exactly its pat
     expect(yield* status(`${MACHINE_LINK_PATH}/`, websocket)).toBe("HTTP/1.1 401 Unauthorized")
     expect(yield* status(MACHINE_LINK_PATH, { authorization })).toBe("HTTP/1.1 404 Not Found")
     expect(yield* status(BORROWED, websocket)).toBe("HTTP/1.1 401 Unauthorized")
-    // Turned away where an unknown route is, before the routes see it: the status, the challenge and the body.
+    // Turned away where an unknown route is, before the routes see it: the status and the body.
     expect(yield* exchange(base, MACHINE_LINK_PATH, {})).toBe(yield* exchange(base, OTHER, {}))
     for (const request of impostors) {
       const unknown = yield* exchange(base, request.path(OTHER), request.headers, request.method)
-      expect(unknown.split("\r\n").slice(0, 2)).toEqual([
-        "HTTP/1.1 401 Unauthorized",
-        'www-authenticate: Basic realm="Secure Area"',
-      ])
+      const head = unknown.split("\r\n\r\n")[0]!.split("\r\n")
+      expect(head[0]).toBe("HTTP/1.1 401 Unauthorized")
+      expect(head.filter((line) => line.toLowerCase().startsWith("www-authenticate:"))).toEqual([])
       expect(yield* exchange(base, request.path(MACHINE_LINK_PATH), request.headers, request.method)).toBe(unknown)
     }
   }),

@@ -190,11 +190,7 @@ it.live("pairing links sign in browsers with a cookie and API clients with a tok
 
     const rejected = yield* request("/api/pair", { method: "POST" })
     expect(rejected.status).toBe(401)
-    expect(rejected.headers.get("www-authenticate")).toBe('Basic realm="Secure Area"')
-    // A Basic challenge on fetch makes browsers show a native prompt instead of the app's sign-in screen.
-    const fetched = yield* request("/api/info", { headers: { "sec-fetch-mode": "cors" } })
-    expect(fetched.status).toBe(401)
-    expect(fetched.headers.get("www-authenticate")).toBeNull()
+    expect(rejected.headers.get("www-authenticate")).toBeNull()
 
     const browser = yield* pair
     expect(browser.expires_in).toBe(300)
